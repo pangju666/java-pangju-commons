@@ -47,12 +47,14 @@ import java.util.Objects;
  *
  * <h3>核心特性</h3>
  * <table border="1">
- *   <tr><th>特性</th><th>说明</th><th>实现方式</th></tr>
- *   <tr><td>不可变性</td><td>线程安全，防止意外修改</td><td>Java record 自动实现</td></tr>
- *   <tr><td>精度保障</td><td>避免浮点数精度损失</td><td>使用 BigDecimal 存储</td></tr>
- *   <tr><td>自动验证</td><td>构造时自动校验参数</td><td>Apache Commons Validate</td></tr>
- *   <tr><td>格式转换</td><td>度分秒(DMS)格式转换</td><td>类内部实现</td></tr>
- *   <tr><td>坐标转换</td><td>WGS84/GCJ02/CGCS2000互转</td><td>类内部实现</td></tr>
+ *   <tr><th>特性</th><th>说明</th></tr>
+ *   <tr><td>不可变性</td><td>线程安全，防止意外修改</td></tr>
+ *   <tr><td>精度保障</td><td>使用 BigDecimal 存储避免浮点数精度损失</td></tr>
+ *   <tr><td>自动验证</td><td>构造时自动校验参数</td></tr>
+ *   <tr><td>格式转换</td><td>度分秒(DMS)格式转换</td></tr>
+ *   <tr><td>坐标转换</td><td>WGS84/GCJ02/CGCS2000互转</td></tr>
+ *   <tr><td>位置判断</td><td>判断坐标是否在中国境内</td></tr>
+ *   <tr><td>相等判断</td><td>基于类型、经纬度值比较</td></tr>
  * </table>
  *
  * <h3>典型应用</h3>
