@@ -38,7 +38,6 @@
 
 	<properties>
 		<skipTests>true</skipTests>
-		<javacpp.platform>windows-x86_64</javacpp.platform>
 	</properties>
 
 	<licenses>
@@ -122,7 +121,7 @@
 			<plugin>
 				<groupId>org.sonatype.central</groupId>
 				<artifactId>central-publishing-maven-plugin</artifactId>
-				<version>${central-publishing-maven-plugin.version}</version>
+				<version>0.12.0</version>
 				<extensions>true</extensions>
 				<configuration>
 					<publishingServerId>central</publishingServerId>
