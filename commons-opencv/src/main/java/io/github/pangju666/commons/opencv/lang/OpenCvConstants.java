@@ -49,11 +49,11 @@ public class OpenCvConstants {
 	/**
 	 * 默认图像颜色读取模式
 	 *
-	 * <p>默认使用 BGR 彩色模式读取图像（opencv_imgcodecs.IMREAD_COLOR_BGR）</p>
+	 * <p>默认使用 BGR 彩色模式读取图像（opencv_imgcodecs.IMREAD_COLOR）</p>
 	 *
 	 * @since 2.1.0
 	 */
-	public static final int DEFAULT_IMAGE_COLOR_TYPE = opencv_imgcodecs.IMREAD_COLOR_BGR;
+	public static final int DEFAULT_IMAGE_COLOR_TYPE = opencv_imgcodecs.IMREAD_COLOR;
 
 	/**
 	 * 私有构造函数，防止实例化
