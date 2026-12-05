@@ -56,3 +56,4 @@
 - perf(geo): 废弃CoordinateUtils，新增GeoUtils代替
 - chore(geo): 新增sis-referencing、jts-core、jts-io-common依赖
 - feat(geo): resources目录下新增china.geojson文件，用于读取中国边境范围坐标
+- feat(geo): 新增SpatialPoint接口表示空间点类型
