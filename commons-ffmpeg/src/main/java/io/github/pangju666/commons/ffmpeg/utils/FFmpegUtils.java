@@ -39,6 +39,7 @@ import java.io.IOException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
@@ -527,7 +528,7 @@ public class FFmpegUtils {
 	public static String getFpsFilter(final double frameRate) {
 		Validate.isTrue(frameRate > 0, "frameRate 必须大于 0");
 
-		return String.format("fps=%.2f", frameRate);
+		return String.format(Locale.ROOT, "fps=%.2f", frameRate);
 	}
 
 	/**

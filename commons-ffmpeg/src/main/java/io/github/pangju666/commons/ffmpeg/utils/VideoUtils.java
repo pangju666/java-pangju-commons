@@ -41,10 +41,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.time.Duration;
-import java.util.Collection;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.function.ObjLongConsumer;
@@ -103,16 +100,6 @@ import java.util.function.ObjLongConsumer;
  * @see VideoOutputOption
  */
 public class VideoUtils {
-	/**
-	 * 支持的图片写入格式缓存
-	 * <p>
-	 * 缓存 ImageIO 支持的图片写入格式，避免重复调用 {@link ImageIO#getWriterFormatNames()}。
-	 * </p>
-	 *
-	 * @since 1.1.0
-	 */
-	private static volatile Set<String> SUPPORTED_WRITE_IMAGE_FORMATS;
-
 	/**
 	 * 受保护的构造函数，防止实例化
 	 *
@@ -2291,22 +2278,33 @@ public class VideoUtils {
 	}
 
 	/**
-	 * 获取支持的图片写入格式
-	 * <p>
-	 * 使用双重检查锁定模式延迟初始化并缓存 ImageIO 支持的图片写入格式。
-	 * </p>
+	 * 获取系统支持的可写入图像格式名称集合
 	 *
-	 * @return 支持的图片写入格式集合
+	 * @return ImageIO支持的可写入图像格式名称集合，不可变
+	 * @see ImageIO#getWriterFormatNames()
 	 * @since 1.1.0
 	 */
 	protected static Set<String> getSupportedWriteImageFormats() {
-		if (Objects.isNull(SUPPORTED_WRITE_IMAGE_FORMATS)) {
-			synchronized (VideoUtils.class) {
-				if (Objects.isNull(SUPPORTED_WRITE_IMAGE_FORMATS)) {
-					SUPPORTED_WRITE_IMAGE_FORMATS = Set.of(ImageIO.getWriterFormatNames());
-				}
-			}
+		return SupportedWriteImageFormats.VALUE;
+	}
+
+	/**
+	 * 支持的图片写入格式缓存持有者
+	 *
+	 * @since 1.1.0
+	 */
+	private static class SupportedWriteImageFormats {
+		private static final Set<String> VALUE = toImmutableSet(ImageIO.getWriterFormatNames());
+
+		/**
+		 * 将数组转为不可变集合
+		 *
+		 * @param values ImageIO 返回的名称数组
+		 * @return 去重后的不可变集合
+		 * @since 1.1.0
+		 */
+		private static Set<String> toImmutableSet(String[] values) {
+			return Collections.unmodifiableSet(new HashSet<>(Arrays.asList(values)));
 		}
-		return SUPPORTED_WRITE_IMAGE_FORMATS;
 	}
 }
