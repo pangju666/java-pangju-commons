@@ -17,6 +17,7 @@
 package io.github.pangju666.commons.geo.lang;
 
 import org.apache.sis.referencing.CommonCRS;
+import org.locationtech.jts.geom.GeometryFactory;
 import org.opengis.referencing.crs.GeographicCRS;
 
 import java.math.BigDecimal;
@@ -29,9 +30,10 @@ import java.math.BigDecimal;
  * <ul>
  *   <li><strong>度分秒与方向符号</strong>：经纬度格式化输出与半球标识</li>
  *   <li><strong>全球经纬度范围</strong>：坐标合法性校验的绝对上下界</li>
- *   <li><strong>地球物理常数</strong>：平均半径、1 度纬度对应米数，供距离换算复用</li>
+ *   <li><strong>地球物理常数</strong>：平均半径、纬度方向1度对应米数，供距离换算复用</li>
  *   <li><strong>克拉索夫斯基椭球体参数</strong>：GCJ02 加密算法使用的椭球体参数（长半轴、偏心率平方）</li>
  *   <li><strong>坐标参考系统</strong>：{@link #getWGS84CRS()} 提供 WGS84 {@link GeographicCRS} 单例</li>
+ *   <li><strong>JTS几何工厂</strong>：{@link #getGeometryFactory()} 提供全局复用的 {@link GeometryFactory} 单例</li>
  * </ul>
  * </p>
  *
@@ -91,28 +93,28 @@ public class GeoConstants {
 
 	/**
 	 * 全球最小纬度值(-90°)
-	 * <p>表示地球南极点的纬度</p>
+	 * <p>南极点纬度，纬度合法值域下限</p>
 	 *
 	 * @since 1.0.0
 	 */
 	public static final double MIN_LATITUDE = -90;
 	/**
 	 * 全球最大纬度值(90°)
-	 * <p>表示地球北极点的纬度</p>
+	 * <p>北极点纬度，纬度合法值域上限</p>
 	 *
 	 * @since 1.0.0
 	 */
 	public static final double MAX_LATITUDE = 90;
 	/**
 	 * 全球最小经度值(-180°)
-	 * <p>表示国际日期变更线以西的经度</p>
+	 * <p>经度合法值域下限，-180°与180°为同一条经线</p>
 	 *
 	 * @since 1.0.0
 	 */
 	public static final double MIN_LONGITUDE = -180;
 	/**
 	 * 全球最大经度值(180°)
-	 * <p>表示国际日期变更线以东的经度</p>
+	 * <p>经度合法值域上限，-180°与180°为同一条经线</p>
 	 *
 	 * @since 1.0.0
 	 */
@@ -121,7 +123,7 @@ public class GeoConstants {
 	/**
 	 * 地球平均半径（米）
 	 * <p>
-	 * 用于球面距离计算的地球平均半径值。
+	 * 用于球面距离计算的地球平均半径值（Haversine公式常用）。
 	 * </p>
 	 * <p>
 	 * 注意：GCJ02 加密算法使用克拉索夫斯基椭球体参数，与此平均半径不同。
@@ -131,16 +133,15 @@ public class GeoConstants {
 	 */
 	public static final double EARTH_RADIUS_METER = 6371000.0;
 	/**
-	 * 1度纬度对应的米数（约111km）
+	 * 纬度方向1度对应的近似米数（111320.0米，约111.32km）
 	 * <p>
-	 * 用于将米转换为度数的近似换算常数。
-	 * 该值在赤道附近较为准确，随纬度变化略有差异。
+	 * 用于粗略的度米换算；该值随纬度变化，赤道附近精度最好。
+	 * <strong>不可直接用于经度方向换算</strong>，经度每度距离和纬度强相关。
 	 * </p>
 	 *
 	 * @since 2.1.0
 	 */
 	public static final double METER_PER_DEGREE_LAT = 111320.0;
-
 	/**
 	 * 克拉索夫斯基椭球体长半轴
 	 * <p>
@@ -248,6 +249,19 @@ public class GeoConstants {
 	}
 
 	/**
+	 * 获取全局复用的 JTS {@link GeometryFactory} 单例
+	 * <p>
+	 * 通过静态内部类持有者模式延迟加载，线程安全，避免频繁创建工厂实例。
+	 * </p>
+	 *
+	 * @return JTS GeometryFactory 实例，不会返回 null
+	 * @since 2.1.0
+	 */
+	public static GeometryFactory getGeometryFactory() {
+		return GeometryFactoryHolder.INSTANCE;
+	}
+
+	/**
 	 * WGS84 CRS 持有者
 	 * <p>
 	 * 使用静态内部类实现延迟初始化，利用类加载机制保证线程安全。
@@ -257,5 +271,17 @@ public class GeoConstants {
 	 */
 	private static class WGS84CRSHolder {
 		private static final GeographicCRS INSTANCE = CommonCRS.WGS84.geographic();
+	}
+
+	/**
+	 * JTS GeometryFactory 持有者
+	 * <p>
+	 * 使用静态内部类实现延迟初始化，利用类加载机制保证线程安全。
+	 * </p>
+	 *
+	 * @since 2.1.0
+	 */
+	private static class GeometryFactoryHolder {
+		private static final GeometryFactory INSTANCE = new GeometryFactory();
 	}
 }

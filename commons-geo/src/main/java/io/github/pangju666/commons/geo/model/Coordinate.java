@@ -18,12 +18,16 @@ package io.github.pangju666.commons.geo.model;
 
 import io.github.pangju666.commons.geo.enums.CoordinateType;
 import io.github.pangju666.commons.geo.lang.GeoConstants;
+import io.github.pangju666.commons.geo.utils.GeoUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Validate;
 import org.apache.commons.lang3.tuple.Pair;
 import org.json.simple.JSONObject;
 import org.json.simple.parser.JSONParser;
-import org.locationtech.jts.geom.*;
+import org.locationtech.jts.geom.Envelope;
+import org.locationtech.jts.geom.Geometry;
+import org.locationtech.jts.geom.MultiPolygon;
+import org.locationtech.jts.geom.Point;
 import org.locationtech.jts.geom.util.GeometryFixer;
 import org.locationtech.jts.io.geojson.GeoJsonReader;
 import org.locationtech.jts.operation.valid.IsValidOp;
@@ -41,28 +45,42 @@ import java.util.Objects;
 /**
  * 地理坐标模型类
  * <p>
- * 表示一个具有高精度的地理坐标点，封装了坐标验证、格式转换和位置判断功能。
- * 本类使用{@link BigDecimal}保证计算精度，适用于地理信息系统(GIS)、地图服务等场景。
+ * 表示一个高精度地理坐标点，封装坐标校验、度分秒格式化、坐标系互转、境内外判断能力。
+ * 使用 {@link BigDecimal} 存储经纬度，规避原生double浮点精度丢失，适配GIS、地图打点、GPS数据处理场景。
+ * </p>
+ *
+ * <p>
+ *     实现 {@link SpatialPoint}，可用于 {@link GeoUtils} 的空间聚合方法。
  * </p>
  *
  * <h3>核心特性</h3>
  * <table border="1">
  *   <tr><th>特性</th><th>说明</th></tr>
- *   <tr><td>不可变性</td><td>线程安全，防止意外修改</td></tr>
- *   <tr><td>精度保障</td><td>使用 BigDecimal 存储避免浮点数精度损失</td></tr>
- *   <tr><td>自动验证</td><td>构造时自动校验参数</td></tr>
- *   <tr><td>格式转换</td><td>度分秒(DMS)格式转换</td></tr>
- *   <tr><td>坐标转换</td><td>WGS84/GCJ02/CGCS2000互转</td></tr>
- *   <tr><td>位置判断</td><td>判断坐标是否在中国境内</td></tr>
- *   <tr><td>相等判断</td><td>基于类型、经纬度值比较</td></tr>
+ *   <tr><td>不可变性</td><td>record天然不可变，线程安全，防止意外修改</td></tr>
+ *   <tr><td>精度保障</td><td>BigDecimal存储，保留原始输入精度</td></tr>
+ *   <tr><td>自动校验</td><td>构造时校验非空、经纬度合法范围</td></tr>
+ *   <tr><td>格式转换</td><td>十进制度 ↔ 度分秒(DMS)展示格式</td></tr>
+ *   <tr><td>坐标系统转换</td><td>WGS84 ↔ GCJ02；CGCS2000在本实现中等价于WGS84基准，仅标记类型，无椭球基准转换</td></tr>
+ *   <tr><td>境内外判断</td><td>基于GCJ02边界GeoJSON平面多边形判断</td></tr>
+ *   <tr><td>相等判断区分</td><td>{@link #equals(Object)}：精确BigDecimal等值对比；
+ *   {@link GeoUtils#isSpatiallyEqual(Coordinate, Coordinate)}：
+ *   带容差、处理±180°环绕的地理空间相等判断</td></tr>
  * </table>
  *
  * <h3>典型应用</h3>
  * <ul>
- *   <li>地图坐标点存储</li>
- *   <li>GPS数据处理</li>
- *   <li>坐标系统转换（WGS84、GCJ02、CGCS2000）</li>
- *   <li>地理围栏判断</li>
+ *   <li>地图坐标点持久化存储</li>
+ *   <li>GPS原始点位解析处理</li>
+ *   <li>WGS84、GCJ02坐标系互相加解密</li>
+ *   <li>地理围栏、点位境内外快速判定</li>
+ *   <li>{@link GeoUtils} 网格/半径空间聚合</li>
+ * </ul>
+ *
+ * <h3>重要限制</h3>
+ * <ul>
+ *   <li>CGCS2000：当前实现与WGS84不做大地基准转换，仅区分类型标记，测绘高精度基准转换需求不可直接依赖；</li>
+ *   <li>GCJ02加解密：公开经典实现，仅用于互联网地图打点场景，测绘级成果不可依赖；</li>
+ *   <li>境内外判断：JTS平面拓扑，跨±180°经线、靠近极点场景结果不可靠。</li>
  * </ul>
  *
  * @param longitude 经度值，范围：[-180, 180]
@@ -70,11 +88,10 @@ import java.util.Objects;
  * @param type      坐标系类型，参考 {@link CoordinateType}
  * @author pangju666
  * @see GeoConstants
- * @see io.github.pangju666.commons.geo.utils.GeoUtils
  * @see CoordinateType
  * @since 1.0.0
  */
-public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateType type) {
+public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateType type) implements SpatialPoint {
 	/**
 	 * 度分秒输出格式模板
 	 * <p>
@@ -119,7 +136,7 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	private static final int DEFAULT_SECONDS_FRACTION_DIGITS = 2;
 	/**
 	 * 度分秒补零判断常量：10
-	 * <p>分与秒的整数部分小于 10 时补前导零，保证输出定宽</p>
+	 * <p>分、秒整数部分小于 10 时补前导零，保证输出定宽；<b>度不会补前导零</b></p>
 	 *
 	 * @since 2.1.0
 	 */
@@ -177,18 +194,12 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	 * 默认容差，单位：度(GCJ‑02经纬度角度)，约等于1.1米
 	 * <p>
 	 * 用于 {@link #isOutOfChina(double)} 方法的默认容差值。
-	 * 当点到中国边界的距离小于此容差时，视为在中国境内。
+	 * 当点到中国边界的距离小于此容差时，视为在边界范围内（境内）。
 	 * </p>
 	 *
 	 * @since 2.1.0
 	 */
 	private static final double DEFAULT_CHINA_BOUNDARY_TOLERANCE_DEG = 1e-5;
-	/**
-	 * JTS 几何工厂实例
-	 *
-	 * @since 2.1.0
-	 */
-	private static final GeometryFactory GEOMETRY_FACTORY = new GeometryFactory();
 	/**
 	 * 中国边界多边形的加载锁
 	 * <p>
@@ -202,7 +213,7 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	/**
 	 * 中国 GCJ02 坐标系下的多边形边界（懒加载）
 	 * <p>
-	 * 从 classpath 中的 china.geojson 文件加载，用于 {@link #isOutOfChina(double)} 方法。
+	 * 从 classpath 中的 china.geojson 文件加载，平面JTS几何，用于 {@link #isOutOfChina(double)}。
 	 * 使用双重检查锁确保线程安全。
 	 * </p>
 	 *
@@ -211,7 +222,7 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	private static MultiPolygon CHINA_GCJ02_MULTI_POLYGON;
 
 	/**
-	 * 紧凑构造方法
+	 * 紧凑构造方法（record规范构造器）
 	 * <p>
 	 * 创建坐标实例并进行严格验证：
 	 * <ul>
@@ -219,7 +230,7 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	 *   <li>经度范围：[-180, 180]</li>
 	 *   <li>纬度范围：[-90, 90]</li>
 	 * </ul>
-	 * </p>
+	 * <p>同时完成枚举别名归一化：WGS_84 → WGS84，GCJ_02 → GCJ02，消除旧枚举分支。</p>
 	 *
 	 * @param longitude 经度值，必须满足：
 	 *                  <ul>
@@ -352,7 +363,7 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	}
 
 	/**
-	 * 解析度分秒格式字符串为十进制坐标
+	 * 解析度分秒格式字符串为十进制度数
 	 *
 	 * <h3>处理逻辑</h3>
 	 * <ul>
@@ -406,7 +417,7 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	}
 
 	/**
-	 * 校验度分秒的分段或秒段数值是否落在合法区间
+	 * 校验度分秒的分段数值是否落在合法区间
 	 *
 	 * @param name  段名称，用于异常信息（"分" / "秒"）
 	 * @param value 该段的绝对值数值
@@ -443,7 +454,7 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	/**
 	 * 从 classpath 加载中国边境数据
 	 * <p>
-	 * 从 classpath 根目录的 china.geojson 文件加载中国边境多边形数据（GCJ02 坐标系）。
+	 * 从 classpath 根目录的 china.geojson 文件加载中国边境多边形数据（GCJ02 坐标系，平面JTS几何）。
 	 * </p>
 	 *
 	 * <h3>加载流程</h3>
@@ -489,7 +500,7 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	/**
 	 * 将分或秒补齐为两位整数
 	 * <p>
-	 * 分与秒的整数部分取值范围是 [0, 60)，个位数时补前导零。
+	 * 分、秒整数部分取值范围是 [0, 60)，个位数时补前导零；度不补零。
 	 * </p>
 	 *
 	 * @param value 分或秒的数值，已含小数位标度
@@ -504,7 +515,7 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	/**
 	 * 将十进制坐标转换为度分秒格式
 	 * <p>
-	 * 转换过程：度取整向下截断，剩余小数逐级乘以 60 得到分与秒；
+	 * 转换过程：度向下截断取整，剩余小数逐级乘以 60 得到分与秒；
 	 * 秒按 {@code fractionDigits} 位四舍五入，并处理 60 进位。
 	 * </p>
 	 *
@@ -543,11 +554,12 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	/**
 	 * 判断坐标是否在中国境外（使用默认容差）
 	 * <p>
-	 * 根据中国地理边界多边形判断坐标是否在境外。
+	 * 内部自动将当前坐标转换为 GCJ02，再基于GCJ02平面边界多边形判断。
 	 * 使用默认容差 {@value #DEFAULT_CHINA_BOUNDARY_TOLERANCE_DEG}（约1.1米）。
 	 * </p>
+	 * <p>平面拓扑判定，跨±180°经线、靠近极点场景结果不可靠。</p>
 	 *
-	 * @return true 表示境外或边界上，false 表示境内
+	 * @return true 表示境外（距离边界超出容差），false 表示境内或边界容差范围内
 	 * @since 2.1.0
 	 */
 	public boolean isOutOfChina() {
@@ -557,11 +569,12 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	/**
 	 * 判断坐标是否在中国境外（使用自定义容差）
 	 * <p>
-	 * 根据中国地理边界多边形判断坐标是否在境外。
+	 * 内部自动将当前坐标转换为 GCJ02，再基于GCJ02平面边界多边形判断。
 	 * </p>
+	 * <p>平面拓扑判定，跨±180°经线、靠近极点场景结果不可靠。</p>
 	 *
 	 * @param toleranceDegree 容差值（单位：度），例如 1e-5 约等于 1.1 米
-	 * @return true 表示境外（距离边界超过容差），false 表示境内（距离边界在容差范围内）
+	 * @return true 表示境外（距离边界超出容差），false 表示境内或边界容差范围内
 	 * @since 2.1.0
 	 */
 	public boolean isOutOfChina(double toleranceDegree) {
@@ -589,7 +602,8 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 			return true;
 		}
 
-		Point point = GEOMETRY_FACTORY.createPoint(new org.locationtech.jts.geom.Coordinate(gcj02Lon, gcj02Lat));
+		Point point = GeoConstants.getGeometryFactory().createPoint(
+			new org.locationtech.jts.geom.Coordinate(gcj02Lon, gcj02Lat));
 		boolean pointNearOrInside = CHINA_GCJ02_MULTI_POLYGON.isWithinDistance(point, toleranceDegree);
 		return !pointNearOrInside;
 	}
@@ -599,16 +613,12 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	 * <p>
 	 * 将当前坐标转换为 GCJ02坐标系：
 	 * <ul>
-	 *   <li>当前为 WGS84/WGS_84/CGCS2000 坐标系：应用火星坐标加密算法（仅限中国境内）</li>
-	 *   <li>当前为 GCJ02/GCJ_02 坐标系：直接返回原坐标</li>
+	 *   <li>当前为 WGS84/CGCS2000：境内执行GCJ02火星加密；境外直接返回原值标记GCJ02</li>
+	 *   <li>当前为 GCJ02：直接返回等价新实例</li>
 	 * </ul>
 	 * </p>
-	 *
 	 * <h3>精度说明</h3>
-	 * <p>
-	 * GCJ02 加密算法基于公开的实现推导，转换结果为近似值，
-	 * 可能存在一定误差。对于高精度要求的场景，建议使用官方提供的转换服务。
-	 * </p>
+	 * <p>GCJ02加密为公开经典实现，仅适用于互联网地图打点场景，测绘级高精度成果不可依赖。</p>
 	 *
 	 * @return 转换后的 GCJ02 坐标实例
 	 * @see CoordinateType
@@ -635,16 +645,12 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	 * <p>
 	 * 将当前坐标转换为 WGS84坐标系：
 	 * <ul>
-	 *   <li>当前为 WGS84/WGS_84/CGCS2000 坐标系：直接返回原坐标</li>
-	 *   <li>当前为 GCJ02/GCJ_02 坐标系：应用火星坐标解密算法（仅限中国境内）</li>
+	 *   <li>当前为 WGS84/CGCS2000：直接返回等价新实例</li>
+	 *   <li>当前为 GCJ02：境内迭代解密还原WGS84；境外直接返回原值标记WGS84</li>
 	 * </ul>
 	 * </p>
-	 *
 	 * <h3>精度说明</h3>
-	 * <p>
-	 * GCJ02 解密算法基于公开的实现推导，转换结果为近似值，
-	 * 可能存在一定误差。对于高精度要求的场景，建议使用官方提供的转换服务。
-	 * </p>
+	 * <p>GCJ02解密为公开经典不动点迭代实现，仅适用于互联网地图打点场景，测绘级高精度成果不可依赖。</p>
 	 *
 	 * @return 转换后的 WGS84 坐标实例
 	 * @see CoordinateType
@@ -668,18 +674,13 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	/**
 	 * 转换为 CGCS2000 坐标系
 	 * <p>
-	 * 将当前坐标转换为 CGCS2000坐标系：
 	 * <ul>
-	 *   <li>当前为 WGS84/WGS_84/CGCS2000 坐标系：直接返回原坐标</li>
-	 *   <li>当前为 GCJ02/GCJ_02 坐标系：应用火星坐标解密算法（仅限中国境内）</li>
+	 *   <li>当前为 WGS84/CGCS2000：直接返回等价新实例；本实现不做椭球基准转换，仅变更类型标记</li>
+	 *   <li>当前为 GCJ02：境内解密得到WGS84结果，标记为CGCS2000；境外直接原值标记CGCS2000</li>
 	 * </ul>
 	 * </p>
-	 *
 	 * <h3>精度说明</h3>
-	 * <p>
-	 * GCJ02 解密算法基于公开的实现推导，转换结果为近似值，
-	 * 可能存在一定误差。对于高精度要求的场景，建议使用官方提供的转换服务。
-	 * </p>
+	 * <p>GCJ02解密为公开经典实现；<b>注意：本类不实现专业CGCS2000 ↔ WGS84大地基准转换</b>，测绘场景请勿直接使用。</p>
 	 *
 	 * @return 转换后的 CGCS2000 坐标实例
 	 * @see CoordinateType
@@ -705,10 +706,7 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	 * <p>
 	 * 转换结果包含方向标识符（E 东经 / W 西经）。
 	 * </p>
-	 *
-	 * <p>
-	 *     <strong>自动补0规则：</strong>度、分、秒整数部分固定2位，不足前置补0，如 05°03'02.34"E。
-	 * </p>
+	 * <p>分、秒整数部分不足10时前置补零；度不补前导零。</p>
 	 *
 	 * @return 格式化后的经度字符串，如：116°23'29.34"E
 	 * @since 2.1.0
@@ -722,10 +720,7 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	 * <p>
 	 * 转换结果包含方向标识符（E 东经 / W 西经）。
 	 * </p>
-	 *
-	 * <p>
-	 *     <strong>自动补0规则：</strong>度、分、秒整数部分固定2位，不足前置补0，如 05°03'02.34"E。
-	 * </p>
+	 * <p>分、秒整数部分不足10时前置补零；度不补前导零。</p>
 	 *
 	 * @param secondsFractionDigits 秒部分保留的小数位数，取值范围 [0, 9]
 	 * @return 格式化后的经度字符串，如：116°23'29.34"E
@@ -742,10 +737,7 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	 * <p>
 	 * 转换结果包含方向标识符（N 北纬 / S 南纬）。
 	 * </p>
-	 *
-	 * <p>
-	 *     <strong>自动补0规则：</strong>度、分、秒整数部分固定2位，不足前置补0，如 05°03'02.12"N。
-	 * </p>
+	 * <p>分、秒整数部分不足10时前置补零；度不补前导零。</p>
 	 *
 	 * @return 格式化后的纬度字符串，如：39°54'15.12"N
 	 * @since 2.1.0
@@ -759,10 +751,7 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	 * <p>
 	 * 转换结果包含方向标识符（N 北纬 / S 南纬）。
 	 * </p>
-	 *
-	 * <p>
-	 *     <strong>自动补0规则：</strong>度、分、秒整数部分固定2位，不足前置补0，如 05°03'02.12"N。
-	 * </p>
+	 * <p>分、秒整数部分不足10时前置补零；度不补前导零。</p>
 	 *
 	 * @param secondsFractionDigits 秒部分保留的小数位数，取值范围 [0, 9]
 	 * @return 格式化后的纬度字符串，如：39°54'15.12"N
@@ -777,7 +766,7 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	/**
 	 * 计算GCJ02坐标系偏移量
 	 * <p>
-	 * 基于克拉索夫斯基椭球体参数和中国区域加密算法计算经纬度偏移量。
+	 * 基于克拉索夫斯基椭球体参数和国内GCJ02加密算法计算经纬度偏移量。
 	 * </p>
 	 *
 	 * <h3>计算公式</h3>
@@ -792,7 +781,7 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	 * </pre>
 	 *
 	 * @return 经纬度偏移量（左为经度偏移，右为纬度偏移）
-	 * @apiNote 算法参考公开的GCJ02实现
+	 * @apiNote 算法参考公开GCJ02经典实现
 	 * @since 2.1.0
 	 */
 	private Pair<BigDecimal, BigDecimal> computeGcj02Delta() {
@@ -802,8 +791,8 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	/**
 	 * 计算指定坐标点处的GCJ02坐标系偏移量
 	 * <p>
-	 * 与 {@link #computeGcj02Delta()} 算法一致，区别在于接受任意坐标作为输入。
-	 * 供 {@link #inverseToWGS84()} 在迭代过程中反复调用，用于在"偏移量所依据的坐标"处取值。
+	 * 与 {@link #computeGcj02Delta()} 算法一致，区别在于接收任意坐标作为输入。
+	 * 专供 {@link #inverseToWGS84()} 在迭代过程反复调用，用于在迭代预估坐标上取偏移。
 	 * </p>
 	 *
 	 * @param lng 经度值
@@ -839,14 +828,10 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	/**
 	 * 由 GCJ02 坐标迭代反算 WGS84 坐标
 	 * <p>
-	 * GCJ02 加偏是非线性函数且无反解析式，使用不动点迭代法求逆。
-	 * 迭代公式：{@code w(n+1) = gcj - delta(w(n))}，以 GCJ02 坐标作为初值。
+	 * GCJ02加偏是非线性函数，无解析逆公式，采用不动点迭代逼近。
+	 * 迭代公式：{@code w(n+1) = gcj - delta(w(n))}，初值使用GCJ02本身。
 	 * </p>
-	 *
-	 * <p>
-	 * 迭代条件：相邻两次迭代变化量小于 {@link #INVERSE_CONVERGENCE_TOLERANCE} 时提前退出，
-	 * 或达到 {@link #MAX_INVERSE_ITERATIONS} 轮时强制退出。
-	 * </p>
+	 * <p>相邻两次迭代变化量小于 {@link #INVERSE_CONVERGENCE_TOLERANCE} 提前退出，或达到最大迭代次数强制退出。</p>
 	 *
 	 * @return WGS84 坐标（左为经度，右为纬度）
 	 * @see #MAX_INVERSE_ITERATIONS
@@ -939,25 +924,26 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	}
 
 	/**
-	 * 度分秒格式输出（不含坐标系类型）
+	 * 度分秒格式输出（使用默认秒小数精度）
 	 * <p>
 	 * 面向<strong>人工展示</strong>场景，如界面坐标气泡、报表单元格。
-	 * 格式示例：{@code 116°23'29.34"E,39°54'15.12"N}
+	 * 格式示例：{@code 116°23'29.34"E,39°54'15.12"N}，输出附带方位标识 E/W、N/S。
 	 * </p>
 	 * <p>
-	 * 秒保留 2 位小数，约 0.6 米量化损失，且无法反解为原始精度；
+	 * 秒采用默认精度量化，存在舍入损失，无法反解还原原始坐标；
 	 * 需要排查或还原坐标时请改用 {@link #toString()}。
 	 * </p>
 	 * <p>
-	 *     <strong>自动补0规则：</strong>度、分、秒整数部分固定2位，不足前置补0，如 05°03'02.34"E,05°03'02.12"N。
+	 *     <strong>自动补0规则：</strong>分、秒整数部分固定2位，不足前置补0；
+	 *     度按原值输出，小于10时前置补0，如 05°03'02.34"E。
 	 * </p>
 	 *
-	 * @return 不含坐标系类型的度分秒字符串
+	 * @return 带方位标识、不含坐标系类型的度分秒字符串
+	 * @see #toDMSString(int)
 	 * @since 2.1.0
 	 */
 	public String toDMSString() {
-		return toLongitudeDMS(DEFAULT_SECONDS_FRACTION_DIGITS) + "," +
-			toLatitudeDMS(DEFAULT_SECONDS_FRACTION_DIGITS);
+		return toDMSString(DEFAULT_SECONDS_FRACTION_DIGITS);
 	}
 
 	/**
@@ -967,15 +953,16 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	 * 格式示例：{@code 116°23'29.34"E,39°54'15.12"N}
 	 * </p>
 	 * <p>
-	 * 秒保留指定位数的小数，无法反解为原始精度；
+	 * 秒保留指定位数的小数，该输出经过舍入，无法反解为原始精度；
 	 * 需要排查或还原坐标时请改用 {@link #toString()}。
 	 * </p>
 	 * <p>
-	 *     <strong>自动补0规则：</strong>度、分、秒整数部分固定2位，不足前置补0，如 05°03'02.34"E,05°03'02.12"N。
+	 *     <strong>自动补0规则：</strong>分、秒整数部分固定2位，不足前置补0；度按原值输出，小于10时补前导0，如 05°03'02.34"E。
+	 *     输出附带方位标识 E/W、N/S。
 	 * </p>
 	 *
 	 * @param secondsFractionDigits 秒部分保留的小数位数，取值范围 [0, 9]
-	 * @return 不含坐标系类型的度分秒字符串
+	 * @return 带方位标识、不含坐标系类型的度分秒字符串
 	 * @throws IllegalArgumentException 当 secondsFractionDigits 超出范围时抛出
 	 * @since 2.1.0
 	 */
@@ -986,16 +973,15 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	/**
 	 * 完整坐标字符串（含坐标系类型与原始精度）
 	 * <p>
-	 * 面向<strong>日志与诊断</strong>场景，如问题排查、断言失败输出。
-	 * 格式示例：{@code Coordinate[116.391466,39.906889,WGS84]}
+	 * 面向<strong>日志与诊断</strong>场景，如问题排查、断言失败输出，不用于前端展示。
+	 * 格式示例：{@code Coordinate[116.391466,39.906889,WGS84]}，顺序：经度,纬度,坐标系。
 	 * </p>
 	 * <p>
-	 * 保留 {@code BigDecimal} 原始标度（{@link BigDecimal#toPlainString()}），
-	 * 不做任何量化，输出可直接用于复现坐标；坐标系类型取自
-	 * {@link CoordinateType}，同一坐标系只会输出唯一的规范名称。
+	 * 采用 {@link BigDecimal#toPlainString()} 输出，保留原始标度，不做舍入量化；
+	 * 坐标系类型取自 {@link CoordinateType}，同一坐标系输出唯一规范名称，可用于坐标复现。
 	 * </p>
 	 *
-	 * @return 含坐标系类型与原始精度的坐标字符串
+	 * @return 含经度、纬度、坐标系类型，保留原始精度的调试字符串
 	 */
 	@Override
 	public String toString() {
@@ -1006,11 +992,12 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	 * 判断两个坐标实例是否相等
 	 *
 	 * <p>
-	 * 比较条件：坐标类型相同、经度值相等、纬度值相等。
+	 * 比较条件：坐标类型相同、经度数值相等、纬度数值相等。
+	 * 使用 {@link BigDecimal#compareTo(BigDecimal)} 比较，忽略 BigDecimal 内部标度差异，只比对数值。
 	 * </p>
 	 *
 	 * @param o 要比较的实例
-	 * @return true 表示相等，false 表示不相等
+	 * @return true 表示坐标数值与坐标系一致；false 表示不相等
 	 */
 	@Override
 	public boolean equals(Object o) {
@@ -1026,13 +1013,48 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	 * 计算坐标实例的哈希值
 	 *
 	 * <p>
-	 * 基于经度、纬度和坐标类型计算哈希值
+	 * 基于经度、纬度（去除末尾零标度）和坐标类型计算哈希值，
+	 * 和 {@link #equals(Object)} 保持契约一致：数值相等的坐标哈希相同。
 	 * </p>
 	 *
 	 * @return 哈希值
 	 */
 	@Override
 	public int hashCode() {
-		return Objects.hash(longitude, latitude, type);
+		return Objects.hash(longitude.stripTrailingZeros(), latitude.stripTrailingZeros(), type);
+	}
+
+	/**
+	 * 获取经度
+	 *
+	 * @return 经度，十进制度，范围 [-180, 180]
+	 * @see SpatialPoint#getLongitude()
+	 */
+	@Override
+	public BigDecimal getLongitude() {
+		return longitude;
+	}
+
+	/**
+	 * 获取纬度
+	 *
+	 * @return 纬度，十进制度，范围 [-90, 90]
+	 * @see SpatialPoint#getLatitude()
+	 */
+	@Override
+	public BigDecimal getLatitude() {
+		return latitude;
+	}
+
+	/**
+	 * 获取坐标系类型
+	 *
+	 * @return 当前坐标所属坐标系
+	 * @see SpatialPoint#getType()
+	 * @see CoordinateType
+	 */
+	@Override
+	public CoordinateType getType() {
+		return type;
 	}
 }

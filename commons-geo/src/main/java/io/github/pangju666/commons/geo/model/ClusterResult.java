@@ -21,26 +21,33 @@ import java.util.List;
 /**
  * 坐标聚合结果
  * <p>
- * 表示坐标聚合操作的结果，包含一个簇的代表点和构成该簇的所有原始坐标。
+ * 坐标聚类操作返回的单个簇数据，包含簇代表质心点、簇内全部原始点位集合。
  * </p>
  *
  * <h3>典型应用场景</h3>
  * <ul>
- *   <li>网格聚合：同一网格内的坐标归并成一个代表点</li>
- *   <li>半径聚合：指定半径内的坐标归并成一个代表点</li>
- *   <li>数据降采样：减少点数量，提高渲染和分析性能</li>
+ *   <li>网格聚合：同一经纬度网格内的点位归并为一簇</li>
+ *   <li>半径聚合：球面大圆距离阈值内的点位归并为一簇</li>
+ *   <li>地图打点降采样：减少点位数量，优化前端渲染与空间分析性能</li>
  * </ul>
  *
- * @param center  聚合代表点（簇内所有点的质心）
- * @param members 构成该簇的原始坐标列表
+ * <h3>重要说明</h3>
+ * <ul>
+ *   <li>center：算术平均质心，<b>不是球面质心</b>，跨±180°经线场景结果不可靠</li>
+ *   <li>members：原始点位只读列表，由上层聚合方法包装为不可修改集合</li>
+ * </ul>
+ *
+ * @param center  聚合簇代表点（簇内点位算术平均质心）
+ * @param members 簇包含的全部原始点位列表（只读）
  * @author pangju666
  * @since 2.1.0
+ * @see io.github.pangju666.commons.geo.utils.GeoUtils
  */
-public record ClusterResult(Coordinate center, List<Coordinate> members) {
+public record ClusterResult<T extends SpatialPoint>(T center, List<T> members) {
 	/**
-	 * 获取该簇包含的原始点数量
+	 * 获取该簇内原始点位数量
 	 *
-	 * @return 原始点数量
+	 * @return 簇中点位数
 	 * @since 2.1.0
 	 */
 	public int size() {

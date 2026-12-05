@@ -40,6 +40,12 @@
 			<artifactId>spock-core</artifactId>
 			<scope>test</scope>
 		</dependency>
+		<dependency>
+			<groupId>org.apache.sis.non-free</groupId>
+			<artifactId>sis-embedded-data</artifactId>
+			<version>${sis.version}</version>
+			<scope>test</scope>
+		</dependency>
 
 		<!-- 后续会去除这两个依赖 -->
 		<dependency>
