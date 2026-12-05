@@ -239,8 +239,12 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 		Validate.notNull(longitude, "longitude 不可为null");
 		Validate.notNull(latitude, "latitude 不可为null");
 		Validate.notNull(type, "type 不可为null");
-		Validate.inclusiveBetween(GeoConstants.MIN_LONGITUDE, GeoConstants.MAX_LONGITUDE, longitude.doubleValue());
-		Validate.inclusiveBetween(GeoConstants.MIN_LATITUDE, GeoConstants.MAX_LATITUDE, latitude.doubleValue());
+		Validate.inclusiveBetween(GeoConstants.MIN_LONGITUDE, GeoConstants.MAX_LONGITUDE,
+			longitude.doubleValue(), "longitude 取值范围：[" + GeoConstants.MIN_LONGITUDE + ", " +
+				GeoConstants.MAX_LONGITUDE + "]");
+		Validate.inclusiveBetween(GeoConstants.MIN_LATITUDE, GeoConstants.MAX_LATITUDE,
+			latitude.doubleValue(), "latitude 取值范围：[" + GeoConstants.MIN_LATITUDE + ", " +
+				GeoConstants.MAX_LATITUDE + "]");
 
 		// 兼容废弃枚举值，保持坐标系类型一致
 		if (type == CoordinateType.WGS_84) {
@@ -702,6 +706,10 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	 * 转换结果包含方向标识符（E 东经 / W 西经）。
 	 * </p>
 	 *
+	 * <p>
+	 *     <strong>自动补0规则：</strong>度、分、秒整数部分固定2位，不足前置补0，如 05°03'02.34"E。
+	 * </p>
+	 *
 	 * @return 格式化后的经度字符串，如：116°23'29.34"E
 	 * @since 2.1.0
 	 */
@@ -713,6 +721,10 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	 * 将经度转换为度分秒格式（自定义秒的小数位数）
 	 * <p>
 	 * 转换结果包含方向标识符（E 东经 / W 西经）。
+	 * </p>
+	 *
+	 * <p>
+	 *     <strong>自动补0规则：</strong>度、分、秒整数部分固定2位，不足前置补0，如 05°03'02.34"E。
 	 * </p>
 	 *
 	 * @param secondsFractionDigits 秒部分保留的小数位数，取值范围 [0, 9]
@@ -731,6 +743,10 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	 * 转换结果包含方向标识符（N 北纬 / S 南纬）。
 	 * </p>
 	 *
+	 * <p>
+	 *     <strong>自动补0规则：</strong>度、分、秒整数部分固定2位，不足前置补0，如 05°03'02.12"N。
+	 * </p>
+	 *
 	 * @return 格式化后的纬度字符串，如：39°54'15.12"N
 	 * @since 2.1.0
 	 */
@@ -742,6 +758,10 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	 * 将纬度转换为度分秒格式（自定义秒的小数位数）
 	 * <p>
 	 * 转换结果包含方向标识符（N 北纬 / S 南纬）。
+	 * </p>
+	 *
+	 * <p>
+	 *     <strong>自动补0规则：</strong>度、分、秒整数部分固定2位，不足前置补0，如 05°03'02.12"N。
 	 * </p>
 	 *
 	 * @param secondsFractionDigits 秒部分保留的小数位数，取值范围 [0, 9]
@@ -928,6 +948,9 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	 * 秒保留 2 位小数，约 0.6 米量化损失，且无法反解为原始精度；
 	 * 需要排查或还原坐标时请改用 {@link #toString()}。
 	 * </p>
+	 * <p>
+	 *     <strong>自动补0规则：</strong>度、分、秒整数部分固定2位，不足前置补0，如 05°03'02.34"E,05°03'02.12"N。
+	 * </p>
 	 *
 	 * @return 不含坐标系类型的度分秒字符串
 	 * @since 2.1.0
@@ -946,6 +969,9 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	 * <p>
 	 * 秒保留指定位数的小数，无法反解为原始精度；
 	 * 需要排查或还原坐标时请改用 {@link #toString()}。
+	 * </p>
+	 * <p>
+	 *     <strong>自动补0规则：</strong>度、分、秒整数部分固定2位，不足前置补0，如 05°03'02.34"E,05°03'02.12"N。
 	 * </p>
 	 *
 	 * @param secondsFractionDigits 秒部分保留的小数位数，取值范围 [0, 9]
