@@ -14,6 +14,7 @@
 - perf(io): FileUtils优化文件摘要计算逻辑
 - feat(io): FileUtils新增newBufferedOutputStream和newUnsynchronizedBufferedInputStream方法
 - perf(io): FileUtils废弃openUnsynchronizedBufferedInputStream方法和设置缓冲区的文件加解密方法
+- perf(io): 重写IOConstants中的懒加载实现，改为使用内部类方式进行懒加载
 - perf(io): FileUtils优化文件加解密方法和解析元数据方法
 - feat (io): FileUtils新增检查目录是否存在方法
 - perf (io): FileUtils优化检查文件方法
@@ -46,3 +47,13 @@
 - perf(image): 优化图像水印和文字水印配置类，废弃部分字段并新增部分新字段适配thumbnailator的Caption和Watermark
 - perf(image): 优化文字水印字体大小计算策略并修改默认字体样式
 - feat(image): 废弃ImageEditor，新增ImageProcessor代替
+- perf(image): 重写ImageConstants中的懒加载实现，改为使用内部类方式进行懒加载
+- perf(geo): CoordinateType新增枚举值：WGS84、GCJ02、CGCS2000，废弃原本的枚举值
+- feat(geo): 新增EqualAreaCRSPreset枚举类，定义等积投影坐标系预设值
+- feat(geo): GeoConstants新增部分常量，废弃之前命名错误的常量，废弃中国边境坐标范围常量
+- feat(geo): 新增ClusterResult记录类表示坐标聚合结果
+- perf(geo): 修正Coordinate中的错误，并将部分CoordinateUtils类中的部分方法重新在该类定义
+- perf(geo): 废弃CoordinateUtils，新增GeoUtils代替
+- chore(geo): 新增sis-referencing、jts-core、jts-io-common依赖
+- feat(geo): resources目录下新增china.geojson文件，用于读取中国边境范围坐标
+- feat(geo): 新增SpatialPoint接口表示空间点类型

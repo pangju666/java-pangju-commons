@@ -51,3 +51,6 @@
 *.avi   binary
 *.mp4   binary
 *.traineddata  binary
+
+*.geojson   -text
+*.types     -text
