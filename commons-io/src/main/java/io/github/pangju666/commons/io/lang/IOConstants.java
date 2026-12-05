@@ -20,23 +20,28 @@ import net.openhft.hashing.LongHashFunction;
 import org.apache.tika.Tika;
 import org.apache.tika.mime.MimeTypes;
 
-import java.util.Objects;
-
 /**
  * IO相关常量
  * <p>
  * 提供IO操作中常用的常量定义，包括：
  * <ul>
- *   <li>MIME类型前缀常量：图像、视频、音频、模型、文本、应用等类型前缀</li>
- *   <li>摘要相关常量：默认采样字节数、哈希函数、摘要格式等</li>
- *   <li>线程安全单例：Tika和MimeTypes实例，用于文件内容类型和MIME类型检测</li>
+ *   <li><strong>MIME类型前缀</strong>：图像、视频、音频、模型、文本、应用等类型前缀，
+ *       用于 MIME 类型的归类判断</li>
+ *   <li><strong>摘要相关常量</strong>：默认采样字节数、哈希函数、摘要输出格式与空摘要值，
+ *       用于文件快速指纹计算</li>
+ *   <li><strong>类型检测单例</strong>：{@link Tika} 与 {@link MimeTypes} 实例，用于文件类型检测</li>
  * </ul>
  * </p>
+ *
+ * <h3>检测能力选型</h3>
+ * <ul>
+ *   <li>{@link #getDefaultMimeTypes()}：按文件名扩展名或已声明类型做 MIME 映射，初始化开销较小</li>
+ *   <li>{@link #getDefaultTika()}：需读取字节流内容（魔数）探测真实类型时使用，初始化开销较大</li>
+ * </ul>
  *
  * @author pangju666
  * @since 1.0.0
  */
-
 public class IOConstants {
 	/**
 	 * 默认采样字节数
@@ -108,69 +113,49 @@ public class IOConstants {
 	public static final String APPLICATION_MIME_TYPE_PREFIX = "application/";
 
 	/**
-	 * 默认Tika实例（双重校验锁实现线程安全单例）
-	 *
-	 * @see Tika
-	 * @since 1.0.0
-	 */
-	private static volatile Tika DEFAULT_TIKA;
-
-	/**
-	 * 默认MimeTypes实例（双重校验锁实现线程安全单例）
-	 *
-	 * @see MimeTypes
-	 * @since 1.1.0
-	 */
-	private static volatile MimeTypes DEFAULT_MIME_TYPES;
-
-	protected IOConstants() {
-	}
-
-	/**
 	 * 获取线程安全的Tika单例实例
-	 * <p>
-	 * 实现特点：
-	 * <ul>
-	 *     <li>双重校验锁保证线程安全</li>
-	 *     <li>延迟初始化节省资源</li>
-	 *     <li>同步块粒度最小化保证性能</li>
-	 * </ul>
 	 *
 	 * @return 配置好的Tika实例，用于文件内容类型检测
 	 * @since 1.0.0
 	 */
 	public static Tika getDefaultTika() {
-		if (Objects.isNull(DEFAULT_TIKA)) {
-			synchronized (IOConstants.class) {
-				if (Objects.isNull(DEFAULT_TIKA)) {
-					DEFAULT_TIKA = new Tika();
-				}
-			}
-		}
-		return DEFAULT_TIKA;
+		return DefaultTikaHolder.INSTANCE;
 	}
 
 	/**
 	 * 获取线程安全的MimeTypes单例实例
-	 * <p>
-	 * 实现特点：
-	 * <ul>
-	 *     <li>双重校验锁保证线程安全</li>
-	 *     <li>延迟初始化节省资源</li>
-	 *     <li>同步块粒度最小化保证性能</li>
-	 * </ul>
 	 *
 	 * @return 配置好的MimeTypes实例，用于文件MIME类型检测
+	 * @throws IllegalStateException 当 MIME 类型定义解析失败时抛出
 	 * @since 1.1.0
 	 */
 	public static MimeTypes getDefaultMimeTypes() {
-		if (Objects.isNull(DEFAULT_MIME_TYPES)) {
-			synchronized (IOConstants.class) {
-				if (Objects.isNull(DEFAULT_MIME_TYPES)) {
-					DEFAULT_MIME_TYPES = MimeTypes.getDefaultMimeTypes();
-				}
+		return DefaultMimeTypesHolder.INSTANCE;
+	}
+
+	/**
+	 * Tika 默认实例持有者
+	 *
+	 * @since 1.1.0
+	 */
+	private static class DefaultTikaHolder {
+		private static final Tika INSTANCE = new Tika();
+	}
+
+	/**
+	 * MimeTypes 默认实例持有者
+	 *
+	 * @since 1.1.0
+	 */
+	private static class DefaultMimeTypesHolder {
+		private static final MimeTypes INSTANCE = load();
+
+		private static MimeTypes load() {
+			try {
+				return MimeTypes.getDefaultMimeTypes();
+			} catch (Exception e) {
+				throw new IllegalStateException("初始化默认 MimeTypes 失败", e);
 			}
 		}
-		return DEFAULT_MIME_TYPES;
 	}
 }

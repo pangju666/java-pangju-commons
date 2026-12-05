@@ -115,7 +115,7 @@ public class ImageConstants {
 	/**
 	 * ImageIO 能力集合持有者
 	 *
-	 * @since 2.1.0
+	 * @since 1.1.0
 	 */
 	private static class ImageIoSupport {
 		private static final Set<String> READ_TYPES = toImmutableSet(ImageIO.getReaderMIMETypes());
@@ -128,7 +128,7 @@ public class ImageConstants {
 		 *
 		 * @param values ImageIO 返回的名称数组
 		 * @return 去重后的不可变集合
-		 * @since 2.1.0
+		 * @since 1.1.0
 		 */
 		private static Set<String> toImmutableSet(String[] values) {
 			return Collections.unmodifiableSet(new HashSet<>(Arrays.asList(values)));
