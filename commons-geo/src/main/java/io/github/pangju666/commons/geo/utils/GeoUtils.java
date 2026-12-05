@@ -378,9 +378,9 @@ public class GeoUtils {
 	 * 同网格内的点归并成一个代表点。适合海量点降采样、地图打点聚合。
 	 * </p>
 	 *
-	 * @param spatialPoints   待聚合的点集合，元素需要实现 {@link SpatialPoint}
-	 * @param centroidMapper  映射函数：将计算出的质心 {@link Coordinate} 转换为目标类型T
-	 * @param <T>             点位类型，继承 {@link SpatialPoint}
+	 * @param spatialPoints  待聚合的点集合，元素需要实现 {@link SpatialPoint}
+	 * @param centroidMapper 映射函数：将计算出的质心 {@link Coordinate} 转换为目标类型T
+	 * @param <T>            点位类型，继承 {@link SpatialPoint}
 	 * @return 聚合结果列表
 	 * @throws IllegalArgumentException 当坐标集合为空时抛出
 	 * @throws NullPointerException     centroidMapper 为 null 时抛出
@@ -446,7 +446,7 @@ public class GeoUtils {
 
 		List<ClusterResult<T>> results = new ArrayList<>(grouped.size());
 		for (List<T> members : grouped.values()) {
-			results.add(new ClusterResult<T>(centroid(members, centroidMapper),
+			results.add(new ClusterResult<>(centroid(members, centroidMapper),
 				Collections.unmodifiableList(members)));
 		}
 		return results;
@@ -489,10 +489,10 @@ public class GeoUtils {
 	 * 集合中的 null 元素会被自动过滤。
 	 * </p>
 	 *
-	 * @param spatialPoints   待聚合的点集合，元素需要实现 {@link SpatialPoint}
-	 * @param radiusInMeter   聚合半径（单位：米）
-	 * @param centroidMapper  映射函数：将计算出的质心 {@link Coordinate} 转换为目标类型T
-	 * @param <T>             点位类型，继承 {@link SpatialPoint}
+	 * @param spatialPoints  待聚合的点集合，元素需要实现 {@link SpatialPoint}
+	 * @param radiusInMeter  聚合半径（单位：米）
+	 * @param centroidMapper 映射函数：将计算出的质心 {@link Coordinate} 转换为目标类型T
+	 * @param <T>            点位类型，继承 {@link SpatialPoint}
 	 * @return 聚合结果列表
 	 * @throws IllegalArgumentException 当坐标集合为空或 radiusInMeter 不大于 0 时抛出
 	 * @throws NullPointerException     centroidMapper 为 null 时抛出
@@ -570,11 +570,11 @@ public class GeoUtils {
 	 * 若同一个簇混入多种坐标类型，结果存在歧义，调用方应保证同簇坐标系一致。
 	 * </p>
 	 *
-	 * @param members         簇内点位列表
-	 * @param centroidMapper  映射函数：把质心 {@link Coordinate} 转为目标T
-	 * @param <T>             点位类型，继承 {@link SpatialPoint}
+	 * @param members        簇内点位列表
+	 * @param centroidMapper 映射函数：把质心 {@link Coordinate} 转为目标T
+	 * @param <T>            点位类型，继承 {@link SpatialPoint}
 	 * @return 聚合代表点；单点簇直接返回原点位
-	 * @throws NullPointerException     centroidMapper 为 null 时抛出
+	 * @throws NullPointerException centroidMapper 为 null 时抛出
 	 * @since 2.1.0
 	 */
 	private static <T extends SpatialPoint> T centroid(final List<T> members, final Function<Coordinate, T> centroidMapper) {

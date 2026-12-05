@@ -146,8 +146,8 @@ public enum CoordinateType {
 	 *
 	 * @param coordinate 待转换坐标，<strong>调用方需自行保证坐标类型与当前枚举匹配</strong>
 	 * @return 转换后的 GCJ02 坐标，不会返回 null
-	 * @deprecated 此方法已废弃，建议使用 {@link Coordinate#toGCJ02()}
 	 * @since 1.0.0
+	 * @deprecated 此方法已废弃，建议使用 {@link Coordinate#toGCJ02()}
 	 */
 	@Deprecated(forRemoval = true, since = "2.1.0")
 	public Coordinate toGCJ02(final Coordinate coordinate) {
@@ -169,8 +169,8 @@ public enum CoordinateType {
 	 *
 	 * @param coordinate 待转换坐标，<strong>调用方需自行保证坐标类型与当前枚举匹配</strong>
 	 * @return 转换后的 WGS84 坐标，不会返回 null
-	 * @deprecated 此方法已废弃，建议使用 {@link Coordinate#toWGS84()}
 	 * @since 1.0.0
+	 * @deprecated 此方法已废弃，建议使用 {@link Coordinate#toWGS84()}
 	 */
 	@Deprecated(forRemoval = true, since = "2.1.0")
 	public Coordinate toWGS84(final Coordinate coordinate) {

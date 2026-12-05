@@ -110,8 +110,8 @@ public class CoordinateUtils {
 	 * @param coordinate 十进制纬度值，范围[-90, 90]
 	 * @return 格式化字符串，示例：39°54'15.12"N
 	 * @throws IllegalArgumentException 当坐标超出范围时抛出
-	 * @deprecated 请使用{@link Coordinate#toLatitudeDMS()}代替
 	 * @since 1.0.0
+	 * @deprecated 请使用{@link Coordinate#toLatitudeDMS()}代替
 	 */
 	@Deprecated(forRemoval = true, since = "2.1.0")
 	public static String toLatitudeDMS(final BigDecimal coordinate) {
@@ -128,8 +128,8 @@ public class CoordinateUtils {
 	 * @param coordinate 十进制经度值，范围[-180, 180]
 	 * @return 格式化字符串，示例：116°23'29.34"E
 	 * @throws IllegalArgumentException 当坐标超出范围时抛出
-	 * @deprecated 请使用{@link Coordinate#toLongitudeDMS()}代替
 	 * @since 1.0.0
+	 * @deprecated 请使用{@link Coordinate#toLongitudeDMS()}代替
 	 */
 	public static String toLongitudeDms(final BigDecimal coordinate) {
 		if (Objects.isNull(coordinate)) {
@@ -145,8 +145,8 @@ public class CoordinateUtils {
 	 * @param dms 度分秒格式字符串
 	 * @return 十进制度数值，西经/南纬为负值
 	 * @throws NumberFormatException 当格式不符合规范时抛出
-	 * @deprecated 请使用{@link Coordinate#Coordinate(String, String)}代替
 	 * @since 1.0.0
+	 * @deprecated 请使用{@link Coordinate#Coordinate(String, String)}代替
 	 */
 	public static BigDecimal fromDMS(final String dms) {
 		if (StringUtils.isBlank(dms)) {
@@ -175,8 +175,8 @@ public class CoordinateUtils {
 	 * @return WGS-84坐标系坐标，境外坐标直接返回原值
 	 * @throws IllegalArgumentException 当参数为null时抛出
 	 * @apiNote 转换精度约50-500米，无法完全还原原始WGS-84坐标
-	 * @deprecated 请使用{@link Coordinate#toWGS84()}代替
 	 * @since 1.0.0
+	 * @deprecated 请使用{@link Coordinate#toWGS84()}代替
 	 */
 	public static Coordinate GCJ02ToWGS84(final Coordinate coordinate) {
 		if (Objects.isNull(coordinate)) {
@@ -197,8 +197,8 @@ public class CoordinateUtils {
 	 * @return GCJ-02坐标系坐标，境外坐标直接返回原值
 	 * @throws IllegalArgumentException 当参数为null时抛出
 	 * @apiNote 中国境外坐标不做转换直接返回
-	 * @deprecated 请使用{@link Coordinate#toGCJ02()}代替
 	 * @since 1.0.0
+	 * @deprecated 请使用{@link Coordinate#toGCJ02()}代替
 	 */
 	public static Coordinate WGS84ToGCJ02(final Coordinate coordinate) {
 		if (Objects.isNull(coordinate)) {
@@ -215,8 +215,8 @@ public class CoordinateUtils {
 	 * @param end   终点坐标（WGS84，经纬度），不可为 {@code null}
 	 * @return 距离（米）
 	 * @throws IllegalArgumentException 如果 {@code start} 或 {@code end} 为 {@code null}
-	 * @deprecated 请使用{@link GeoUtils#calculateDistance(Coordinate, Coordinate)}代替
 	 * @since 1.0.0
+	 * @deprecated 请使用{@link GeoUtils#calculateDistance(Coordinate, Coordinate)}代替
 	 */
 	public static double calculateDistance(final Coordinate start, final Coordinate end) {
 		return GeoUtils.calculateDistance(start, end).doubleValue();
@@ -228,8 +228,8 @@ public class CoordinateUtils {
 	 * @param coordinates 多边形顶点列表，至少包含 3 个非空坐标点
 	 * @return 周长（米），以 {@link MathContext#DECIMAL32} 精度返回
 	 * @throws IllegalArgumentException 如果输入为空、有效点数不足（&lt;3）或包含 {@code null} 坐标
-	 * @deprecated 请使用{@link GeoUtils#calculatePerimeter(Collection)}代替
 	 * @since 1.0.0
+	 * @deprecated 请使用{@link GeoUtils#calculatePerimeter(Collection)}代替
 	 */
 	public static BigDecimal calculatePerimeter(final Collection<Coordinate> coordinates) {
 		return GeoUtils.calculatePerimeter(coordinates);
@@ -241,8 +241,8 @@ public class CoordinateUtils {
 	 * @param coordinates 多边形顶点列表，至少包含 3 个非空坐标点
 	 * @return 面积（平方米），以 {@link MathContext#DECIMAL32} 精度返回，结果为非负数
 	 * @throws IllegalArgumentException 如果输入为空、有效点数不足（&lt;3）或包含 {@code null} 坐标
-	 * @deprecated 请使用{@link GeoUtils#calculateArea(Collection, EqualAreaCRSPreset)}代替
 	 * @since 1.0.0
+	 * @deprecated 请使用{@link GeoUtils#calculateArea(Collection, EqualAreaCRSPreset)}代替
 	 */
 	public static BigDecimal calculateArea(final Collection<Coordinate> coordinates) {
 		return GeoUtils.calculateArea(coordinates, EqualAreaCRSPreset.WORLD_MOLLWEIDE);
@@ -255,8 +255,8 @@ public class CoordinateUtils {
 	 * @param polygon 多边形顶点（至少 3 个非空点）
 	 * @return 如果点在多边形内部或边上返回 {@code true}，否则返回 {@code false}
 	 * @throws IllegalArgumentException 如果输入非法
-	 * @deprecated 请使用{@link GeoUtils#isCoordinateInRegion(Coordinate, Collection)}代替
 	 * @since 1.0.0
+	 * @deprecated 请使用{@link GeoUtils#isCoordinateInRegion(Coordinate, Collection)}代替
 	 */
 	public static boolean isPointInPolygon(final Coordinate point, final Collection<Coordinate> polygon) {
 		return GeoUtils.isCoordinateInRegion(point, polygon);

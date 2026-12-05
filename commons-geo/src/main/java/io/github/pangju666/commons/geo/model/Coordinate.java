@@ -50,7 +50,7 @@ import java.util.Objects;
  * </p>
  *
  * <p>
- *     实现 {@link SpatialPoint}，可用于 {@link GeoUtils} 的空间聚合方法。
+ * 实现 {@link SpatialPoint}，可用于 {@link GeoUtils} 的空间聚合方法。
  * </p>
  *
  * <h3>核心特性</h3>
@@ -934,8 +934,8 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	 * 需要排查或还原坐标时请改用 {@link #toString()}。
 	 * </p>
 	 * <p>
-	 *     <strong>自动补0规则：</strong>分、秒整数部分固定2位，不足前置补0；
-	 *     度按原值输出，小于10时前置补0，如 05°03'02.34"E。
+	 * <strong>自动补0规则：</strong>分、秒整数部分固定2位，不足前置补0；
+	 * 度按原值输出，小于10时前置补0，如 05°03'02.34"E。
 	 * </p>
 	 *
 	 * @return 带方位标识、不含坐标系类型的度分秒字符串
@@ -957,8 +957,8 @@ public record Coordinate(BigDecimal longitude, BigDecimal latitude, CoordinateTy
 	 * 需要排查或还原坐标时请改用 {@link #toString()}。
 	 * </p>
 	 * <p>
-	 *     <strong>自动补0规则：</strong>分、秒整数部分固定2位，不足前置补0；度按原值输出，小于10时补前导0，如 05°03'02.34"E。
-	 *     输出附带方位标识 E/W、N/S。
+	 * <strong>自动补0规则：</strong>分、秒整数部分固定2位，不足前置补0；度按原值输出，小于10时补前导0，如 05°03'02.34"E。
+	 * 输出附带方位标识 E/W、N/S。
 	 * </p>
 	 *
 	 * @param secondsFractionDigits 秒部分保留的小数位数，取值范围 [0, 9]

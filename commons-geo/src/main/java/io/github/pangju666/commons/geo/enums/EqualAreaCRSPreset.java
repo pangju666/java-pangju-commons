@@ -300,7 +300,8 @@ public enum EqualAreaCRSPreset {
 	 * @since 2.1.0
 	 */
 	private final double falseEasting;
-	/** 伪北偏移 false‑northing，单位米
+	/**
+	 * 伪北偏移 false‑northing，单位米
 	 *
 	 * @since 2.1.0
 	 */
@@ -328,15 +329,15 @@ public enum EqualAreaCRSPreset {
 	/**
 	 * 等积投影预设枚举构造器
 	 *
-	 * @param methodId       SIS投影运算方法ID(EPSG:9822/9820/9809/9808)
-	 * @param semiMajor      椭球长半轴，单位米
-	 * @param invF           椭球扁率倒数 1/f
-	 * @param lon0           中央经线，单位度
-	 * @param lat0           原点纬度，单位度
-	 * @param stdPar1        第一标准纬线；无则传入{@link Double#NaN}，单位度
-	 * @param stdPar2        第二标准纬线；无则传入{@link Double#NaN}，单位度
-	 * @param falseEasting   伪东偏移，单位米
-	 * @param falseNorthing  伪北偏移，单位米
+	 * @param methodId      SIS投影运算方法ID(EPSG:9822/9820/9809/9808)
+	 * @param semiMajor     椭球长半轴，单位米
+	 * @param invF          椭球扁率倒数 1/f
+	 * @param lon0          中央经线，单位度
+	 * @param lat0          原点纬度，单位度
+	 * @param stdPar1       第一标准纬线；无则传入{@link Double#NaN}，单位度
+	 * @param stdPar2       第二标准纬线；无则传入{@link Double#NaN}，单位度
+	 * @param falseEasting  伪东偏移，单位米
+	 * @param falseNorthing 伪北偏移，单位米
 	 * @since 2.1.0
 	 */
 	EqualAreaCRSPreset(String methodId,

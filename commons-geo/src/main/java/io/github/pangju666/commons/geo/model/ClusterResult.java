@@ -40,8 +40,8 @@ import java.util.List;
  * @param center  聚合簇代表点（簇内点位算术平均质心）
  * @param members 簇包含的全部原始点位列表（只读）
  * @author pangju666
- * @since 2.1.0
  * @see io.github.pangju666.commons.geo.utils.GeoUtils
+ * @since 2.1.0
  */
 public record ClusterResult<T extends SpatialPoint>(T center, List<T> members) {
 	/**
