@@ -17,10 +17,10 @@
 package io.github.pangju666.commons.geo.utils;
 
 import ch.obermuhlner.math.big.BigDecimalMath;
+import io.github.pangju666.commons.geo.enums.EqualAreaCRSPreset;
 import io.github.pangju666.commons.geo.lang.GeoConstants;
 import io.github.pangju666.commons.geo.model.Coordinate;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.Validate;
 import org.gavaghan.geodesy.Ellipsoid;
 import org.gavaghan.geodesy.GeodeticCalculator;
 import org.gavaghan.geodesy.GlobalCoordinates;
@@ -28,56 +28,17 @@ import org.gavaghan.geodesy.GlobalCoordinates;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
-import java.util.ArrayList;
 import java.util.Collection;
-import java.util.List;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 /**
  * 地理坐标与几何运算工具类
- * <p>
- * 提供基于 WGS84 椭球的大地线距离、周长、面积计算，以及点在多边形内判定，
- * 同时支持常用坐标系转换（GCJ-02 与 WGS84）与度分秒格式处理。内部使用 BigDecimal
- * 与 BigDecimalMath 保障数值稳定性，适用于 GIS 系统与地图服务等场景。
- * </p>
- *
- * <h3>核心功能</h3>
- * <table border="1">
- *   <tr><th>功能类别</th><th>方法</th><th>说明/精度</th></tr>
- *   <tr><td>坐标系转换</td><td>WGS84ToGCJ02/GCJ02ToWGS84</td><td>中国境内 ±50–500 米</td></tr>
- *   <tr><td>格式转换</td><td>toLatitudeDMS/toLongitudeDms/fromDMS</td><td>DMS 精度 0.01″</td></tr>
- *   <tr><td>距离/周长</td><td>calculateDistance/calculatePerimeter</td><td>WGS84 椭球大地线</td></tr>
- *   <tr><td>面积计算</td><td>calculateArea</td><td>球面近似，误差通常 &lt;0.1%</td></tr>
- *   <tr><td>点内判定</td><td>isPointInPolygon</td><td>射线交叉法，支持 ±180° 经线跨越</td></tr>
- * </table>
- *
- * <h3>算法与数值策略</h3>
- * <ul>
- *   <li>距离/周长：使用 {@link GeodeticCalculator} 基于 WGS84 椭球获取椭球距离</li>
- *   <li>面积：三角剖分 + L’Huilier 公式，采用平均曲率半径进行球面近似</li>
- *   <li>点内判定：经度相对参考经度标准化（避免国际日期变更线断裂）+ 射线交叉法，边界点视为“内部”</li>
- *   <li>高精度：大量中间计算使用 {@link BigDecimal} 与 BigDecimalMath 控制误差传播</li>
- * </ul>
- *
- * <h3>输入规范</h3>
- * <ul>
- *   <li>坐标系：除 GCJ/WGS 转换外，其余几何运算均假定输入为 WGS84，经纬度单位为“度”</li>
- *   <li>多边形：至少 3 个非空顶点，建议为简单多边形（无自相交）</li>
- *   <li>边界处理：点在边或顶点上视为内部；零长度边按顶点重合判定</li>
- * </ul>
- *
- * <h3>复杂度与适用性</h3>
- * <ul>
- *   <li>点内判定：时间复杂度 O(n)，空间复杂度 O(n)</li>
- *   <li>适用于一般尺度下的地图/围栏计算；极点附近或极端退化形状可能需更严格的数值策略</li>
- * </ul>
  *
  * @author pangju666
- * @see GeoConstants
- * @see Coordinate
  * @since 1.0.0
+ * @deprecated 请使用 {@link GeoUtils} 和 {@link Coordinate} 代替
  */
+@Deprecated(forRemoval = true, since = "1.1.0")
 public class CoordinateUtils {
 	/**
 	 * 圆周率π
@@ -106,7 +67,7 @@ public class CoordinateUtils {
 	 *
 	 * @since 1.0.0
 	 */
-	protected static final String DMS_FORMAT = "%s" + GeoConstants.RADIUS_CHAR + "%s" +
+	protected static final String DMS_FORMAT = "%s" + GeoConstants.DEGREE_CHAR + "%s" +
 		GeoConstants.MINUTE_CHAR + "%.2f" + GeoConstants.SECONDS_CHAR + "%c";
 	/**
 	 * 椭球大地线计算器
@@ -144,116 +105,66 @@ public class CoordinateUtils {
 
 	/**
 	 * 将十进制纬度转换为度分秒格式
-	 * <p>
-	 * 转换规则：
-	 * <ol>
-	 *   <li>1° = 60'</li>
-	 *   <li>1' = 60"</li>
-	 *   <li>南纬自动添加S后缀</li>
-	 * </ol>
-	 * </p>
 	 *
 	 * @param coordinate 十进制纬度值，范围[-90, 90]
 	 * @return 格式化字符串，示例：39°54'15.12"N
 	 * @throws IllegalArgumentException 当坐标超出范围时抛出
 	 * @since 1.0.0
+	 * @deprecated 请使用{@link Coordinate#toLatitudeDMS()}代替
 	 */
+	@Deprecated(forRemoval = true, since = "1.1.0")
 	public static String toLatitudeDMS(final BigDecimal coordinate) {
 		if (Objects.isNull(coordinate)) {
 			return null;
 		}
-		if (coordinate.doubleValue() > GeoConstants.MAX_LATITUDE || coordinate.doubleValue() < GeoConstants.MIN_LATITUDE) {
-			return null;
-		}
-		return toDMS(coordinate, true);
+
+		return new Coordinate(BigDecimal.TEN, coordinate).toLatitudeDMS();
 	}
 
 	/**
 	 * 将十进制经度转换为度分秒格式
-	 * <p>
-	 * 转换规则：
-	 * <ol>
-	 *   <li>1° = 60'</li>
-	 *   <li>1' = 60"</li>
-	 *   <li>西经自动添加W后缀</li>
-	 * </ol>
-	 * </p>
 	 *
 	 * @param coordinate 十进制经度值，范围[-180, 180]
 	 * @return 格式化字符串，示例：116°23'29.34"E
 	 * @throws IllegalArgumentException 当坐标超出范围时抛出
 	 * @since 1.0.0
+	 * @deprecated 请使用{@link Coordinate#toLongitudeDMS()}代替
 	 */
 	public static String toLongitudeDms(final BigDecimal coordinate) {
 		if (Objects.isNull(coordinate)) {
 			return null;
 		}
-		if (coordinate.doubleValue() > GeoConstants.MAX_LONGITUDE || coordinate.doubleValue() < GeoConstants.MIN_LONGITUDE) {
-			return null;
-		}
-		return toDMS(coordinate, false);
+
+		return new Coordinate(coordinate, BigDecimal.TEN).toLongitudeDMS();
 	}
 
 	/**
 	 * 将度分秒格式经纬度转换为十进制度
-	 * <p>
-	 * 支持格式示例：
-	 * <ul>
-	 *   <li>116°23'29.34"E</li>
-	 *   <li>39°54'15.12"N</li>
-	 * </ul>
-	 * </p>
 	 *
 	 * @param dms 度分秒格式字符串
 	 * @return 十进制度数值，西经/南纬为负值
 	 * @throws NumberFormatException 当格式不符合规范时抛出
 	 * @since 1.0.0
+	 * @deprecated 请使用{@link Coordinate#Coordinate(String, String)}代替
 	 */
 	public static BigDecimal fromDMS(final String dms) {
 		if (StringUtils.isBlank(dms)) {
 			return null;
 		}
 
-		try {
-			int degreeIndex = dms.indexOf(GeoConstants.RADIUS_CHAR);
-			BigDecimal degreeNumber = new BigDecimal(dms.substring(0, degreeIndex));
-
-			int minuteIndex = dms.indexOf(GeoConstants.MINUTE_CHAR, degreeIndex);
-			BigDecimal minuteNumber = new BigDecimal(dms.substring(degreeIndex + 1, minuteIndex));
-
-			int secondsIndex = dms.indexOf(GeoConstants.SECONDS_CHAR, minuteIndex);
-			BigDecimal secondsNumber = new BigDecimal(dms.substring(minuteIndex + 1, secondsIndex));
-
-			boolean negative = false;
-			char direction = dms.charAt(dms.length() - 1);
-			if (direction == GeoConstants.WEST_CHAR || direction == GeoConstants.SOUTH_CHAR) {
-				negative = true;
-			}
-
-			BigDecimal coordinate = degreeNumber.add(minuteNumber.divide(SIXTY, MathContext.DECIMAL32))
-				.add(secondsNumber.divide(THREE_THOUSAND_AND_SIX_HUNDRED, MathContext.DECIMAL32));
-			if (negative) {
-				coordinate = coordinate.negate();
-			}
-			return coordinate;
-		} catch (StringIndexOutOfBoundsException e) {
-			throw new NumberFormatException("无效的度分秒格式经纬度");
+		if (StringUtils.equalsAnyIgnoreCase(dms, String.valueOf(GeoConstants.EAST_CHAR),
+			String.valueOf(GeoConstants.WEST_CHAR))) {
+			return new Coordinate(dms, "39°54'15.12\"N").getLongitude();
+		} else if (StringUtils.equalsAnyIgnoreCase(dms, String.valueOf(GeoConstants.NORTH_CHAR),
+			String.valueOf(GeoConstants.SOUTH_CHAR))) {
+			return new Coordinate("116°23'29.34\"E", dms).getLatitude();
+		} else {
+			throw new IllegalArgumentException(String.format("度分秒字符串末位缺少有效方向符，应为 E/W/N/S 之一: \"%s\"", dms));
 		}
 	}
 
 	/**
 	 * GCJ-02坐标系转WGS-84坐标系
-	 * <p>
-	 * 实现火星坐标系(GCJ-02)到世界大地坐标系(WGS-84)的逆向转换，
-	 * 适用于需要获取GPS原始坐标的场景。
-	 * </p>
-	 *
-	 * <h3>转换原理</h3>
-	 * <ol>
-	 *   <li>计算GCJ-02坐标的偏移量</li>
-	 *   <li>从GCJ-02坐标中减去偏移量</li>
-	 *   <li>返回近似WGS-84坐标</li>
-	 * </ol>
 	 *
 	 * @param coordinate GCJ-02坐标，必须满足：
 	 *                   <ul>
@@ -264,34 +175,18 @@ public class CoordinateUtils {
 	 * @throws IllegalArgumentException 当参数为null时抛出
 	 * @apiNote 转换精度约50-500米，无法完全还原原始WGS-84坐标
 	 * @since 1.0.0
+	 * @deprecated 请使用{@link Coordinate#toWGS84()}代替
 	 */
 	public static Coordinate GCJ02ToWGS84(final Coordinate coordinate) {
 		if (Objects.isNull(coordinate)) {
 			return null;
 		}
 
-		if (coordinate.isOutOfChina()) {
-			return coordinate;
-		} else {
-			Coordinate deltaCoordinate = computeGcj02Delta(coordinate);
-			return new Coordinate(coordinate.getLongitude().subtract(deltaCoordinate.getLongitude()),
-				coordinate.getLatitude().subtract(deltaCoordinate.getLatitude()));
-		}
+		return coordinate.toWGS84();
 	}
 
 	/**
 	 * WGS-84坐标系转GCJ-02坐标系
-	 * <p>
-	 * 实现世界大地坐标系(WGS-84)到火星坐标系(GCJ-02)的正向转换，
-	 * 适用于需要适配国内地图服务的场景。
-	 * </p>
-	 *
-	 * <h3>转换原理</h3>
-	 * <ol>
-	 *   <li>计算WGS-84坐标的偏移量</li>
-	 *   <li>向WGS-84坐标加上偏移量</li>
-	 *   <li>返回GCJ-02坐标</li>
-	 * </ol>
 	 *
 	 * @param coordinate WGS-84坐标，必须满足：
 	 *                   <ul>
@@ -302,267 +197,68 @@ public class CoordinateUtils {
 	 * @throws IllegalArgumentException 当参数为null时抛出
 	 * @apiNote 中国境外坐标不做转换直接返回
 	 * @since 1.0.0
+	 * @deprecated 请使用{@link Coordinate#toGCJ02()}代替
 	 */
 	public static Coordinate WGS84ToGCJ02(final Coordinate coordinate) {
 		if (Objects.isNull(coordinate)) {
 			return null;
 		}
 
-		if (coordinate.isOutOfChina()) {
-			return coordinate;
-		} else {
-			Coordinate deltaCoordinate = computeGcj02Delta(coordinate);
-			return new Coordinate(coordinate.getLongitude().add(deltaCoordinate.getLongitude()),
-				coordinate.getLatitude().add(deltaCoordinate.getLatitude()));
-		}
+		return coordinate.toGCJ02();
 	}
 
 	/**
 	 * 计算两坐标间的大地线距离（单位：米）
-	 * <p>
-	 * 使用 WGS84 椭球模型，通过 {@link GeodeticCalculator} 计算起点与终点的椭球距离。
-	 * 输入坐标为经纬度（度），返回值为测地线距离（Ellipsoidal Distance）。
-	 * </p>
 	 *
 	 * @param start 起点坐标（WGS84，经纬度），不可为 {@code null}
 	 * @param end   终点坐标（WGS84，经纬度），不可为 {@code null}
 	 * @return 距离（米）
 	 * @throws IllegalArgumentException 如果 {@code start} 或 {@code end} 为 {@code null}
 	 * @since 1.0.0
+	 * @deprecated 请使用{@link GeoUtils#calculateDistance(Coordinate, Coordinate)}代替
 	 */
 	public static double calculateDistance(final Coordinate start, final Coordinate end) {
-		Validate.notNull(start, "start 不可为null");
-		Validate.notNull(end, "end 不可为null");
-
-		GlobalCoordinates startGlobalCoordinates = new GlobalCoordinates(
-			start.getLatitude().doubleValue(), start.getLongitude().doubleValue());
-		GlobalCoordinates endGlobalCoordinates = new GlobalCoordinates(
-			end.getLatitude().doubleValue(), end.getLongitude().doubleValue());
-		return GEODETIC_CALCULATOR.calculateGeodeticCurve(Ellipsoid.WGS84, startGlobalCoordinates,
-			endGlobalCoordinates).getEllipsoidalDistance(); // 单位：米
+		return GeoUtils.calculateDistance(start, end).doubleValue();
 	}
 
 	/**
 	 * 计算 WGS84 多边形的周长（单位：米）
-	 * <p>
-	 * 方法说明：
-	 * <ul>
-	 *   <li>对连续顶点间的大地线距离求和（基于 WGS84 椭球）</li>
-	 *   <li>若首尾点不相同，自动闭合以保证周长计算完整</li>
-	 *   <li>顶点顺序对结果无影响（顺/逆时针均可）</li>
-	 * </ul>
-	 * </p>
-	 * <p>
-	 * 输入要求与限制：
-	 * <ul>
-	 *   <li>坐标系需为 WGS84，经纬度单位为度</li>
-	 *   <li>至少 3 个非空顶点，且建议为简单多边形（无自相交）</li>
-	 * </ul>
-	 * </p>
 	 *
 	 * @param coordinates 多边形顶点列表，至少包含 3 个非空坐标点
 	 * @return 周长（米），以 {@link MathContext#DECIMAL32} 精度返回
 	 * @throws IllegalArgumentException 如果输入为空、有效点数不足（&lt;3）或包含 {@code null} 坐标
 	 * @since 1.0.0
+	 * @deprecated 请使用{@link GeoUtils#calculatePerimeter(Collection)}代替
 	 */
 	public static BigDecimal calculatePerimeter(final Collection<Coordinate> coordinates) {
-		if (coordinates == null || coordinates.isEmpty()) {
-			throw new IllegalArgumentException("coordinates 不可为空");
-		}
-
-		List<Coordinate> validCoordinates = coordinates.stream()
-			.filter(Objects::nonNull)
-			.collect(Collectors.toList());
-		if (validCoordinates.size() < 3) {
-			throw new IllegalArgumentException("至少需要 3 个有效坐标才能计算周长，但只有：" + validCoordinates.size() + "个");
-		}
-
-		// 自动闭合
-		List<Coordinate> closed = new ArrayList<>(validCoordinates);
-		Coordinate first = validCoordinates.get(0);
-		Coordinate last = validCoordinates.get(validCoordinates.size() - 1);
-		if (first.getLatitude().compareTo(last.getLatitude()) != 0 ||
-			first.getLongitude().compareTo(last.getLongitude()) != 0) {
-			closed.add(first);
-		}
-
-		BigDecimal totalDistance = BigDecimal.ZERO;
-		for (int i = 0; i < closed.size() - 1; i++) {
-			Coordinate p1 = closed.get(i);
-			Coordinate p2 = closed.get(i + 1);
-			double segment = calculateDistance(p1, p2);
-			totalDistance = totalDistance.add(BigDecimal.valueOf(segment), MathContext.DECIMAL32);
-		}
-
-		return totalDistance;
+		return GeoUtils.calculatePerimeter(coordinates);
 	}
 
 	/**
 	 * 计算 WGS84 多边形的面积（单位：平方米）
-	 * <p>
-	 * 算法概述：
-	 * <ul>
-	 *   <li>以第一个顶点为公共顶点，将多边形进行三角剖分为若干三角形</li>
-	 *   <li>对每个三角形，使用 {@link GeodeticCalculator} 获取三边的大地线距离（基于 WGS84 椭球）</li>
-	 *   <li>采用 L’Huilier 公式计算球面角盈并以平均曲率半径近似求得球面面积</li>
-	 *   <li>累加各三角形面积并取绝对值</li>
-	 * </ul>
-	 * </p>
-	 * <p>
-	 * 注意与限制：
-	 * <ul>
-	 *   <li>输入坐标必须为 WGS84 坐标系（经纬度）</li>
-	 *   <li>多边形应为简单多边形（无自相交）；复杂边界可能产生不稳定结果</li>
-	 *   <li>顶点顺序决定面积符号（逆时针为正，顺时针为负），最终返回绝对值</li>
-	 *   <li>若首尾点不相同，会自动闭合</li>
-	 *   <li>使用球面近似计算面积（以 WGS84 半长轴与半短轴的平均值作为半径）；在一般尺度下误差通常小于 0.1%</li>
-	 * </ul>
-	 * </p>
 	 *
 	 * @param coordinates 多边形顶点列表，至少包含 3 个非空坐标点
 	 * @return 面积（平方米），以 {@link MathContext#DECIMAL32} 精度返回，结果为非负数
 	 * @throws IllegalArgumentException 如果输入为空、有效点数不足（&lt;3）或包含 {@code null} 坐标
 	 * @since 1.0.0
+	 * @deprecated 请使用{@link GeoUtils#calculateArea(Collection, EqualAreaCRSPreset)}代替
 	 */
 	public static BigDecimal calculateArea(final Collection<Coordinate> coordinates) {
-		if (Objects.isNull(coordinates) || coordinates.isEmpty()) {
-			throw new IllegalArgumentException("coordinates 不可为空");
-		}
-
-		List<Coordinate> validCoordinates = coordinates.stream()
-			.filter(Objects::nonNull)
-			.collect(Collectors.toList());
-		if (validCoordinates.size() < 3) {
-			throw new IllegalArgumentException("至少需要 3 个有效坐标才能计算面积，但只有：" + validCoordinates.size() + "个");
-		}
-
-		// 自动闭合：如果首尾不一致，复制第一个点到末尾
-		List<Coordinate> closedCoordinates = new ArrayList<>(validCoordinates);
-		Coordinate first = validCoordinates.get(0);
-		Coordinate last = validCoordinates.get(validCoordinates.size() - 1);
-		if (first.getLatitude().compareTo(last.getLatitude()) != 0 ||
-			first.getLongitude().compareTo(last.getLongitude()) != 0) {
-			closedCoordinates.add(first);
-		}
-
-		BigDecimal totalArea = BigDecimal.ZERO;
-		Coordinate originCoordinate = closedCoordinates.get(0);
-		GlobalCoordinates origin = new GlobalCoordinates(originCoordinate.getLatitude().doubleValue(),
-			originCoordinate.getLongitude().doubleValue());
-
-		// 以第一个点为公共顶点，三角剖分：[0, i, i+1]
-		int n = closedCoordinates.size();
-		for (int i = 1; i < n - 1; i++) {
-			Coordinate closedCoordinate1 = closedCoordinates.get(i);
-			GlobalCoordinates p1 = new GlobalCoordinates(closedCoordinate1.getLatitude().doubleValue(),
-				closedCoordinate1.getLongitude().doubleValue());
-
-			Coordinate closedCoordinate2 = closedCoordinates.get(i + 1);
-			GlobalCoordinates p2 = new GlobalCoordinates(closedCoordinate2.getLatitude().doubleValue(),
-				closedCoordinate2.getLongitude().doubleValue());
-
-			// 计算三角形 (origin, p1, p2) 的球面面积
-			BigDecimal triangleArea = calculateTriangleArea(origin, p1, p2);
-			totalArea = totalArea.add(triangleArea, MathContext.DECIMAL32);
-		}
-
-		return totalArea.abs(MathContext.DECIMAL32); // 取绝对值，忽略方向
+		return GeoUtils.calculateArea(coordinates, EqualAreaCRSPreset.WORLD_MOLLWEIDE);
 	}
 
 	/**
 	 * 判断给定点是否位于简单多边形内部或边界上（射线交叉法）
-	 * <p>
-	 * 算法说明：
-	 * <ul>
-	 *   <li>通过 {@link #adjustLongitude(double, double)} 将多边形与测试点的经度相对参考经度标准化，避免跨越国际日期变更线导致的射线法失效</li>
-	 *   <li>在标准化后的坐标上，使用水平向右的射线与边相交次数奇偶判断点是否在多边形内</li>
-	 *   <li>边界判定通过 {@link #isPointOnSegment(double, double, double, double, double, double)} 完成，边界上的点视为“内部”</li>
-	 *   <li>为增强数值稳定性，跳过近似水平的边（|Δy| &lt; 1e-12）</li>
-	 * </ul>
-	 * </p>
-	 * <p>
-	 * 支持与限制：
-	 * <ul>
-	 *   <li>支持凸/凹简单多边形</li>
-	 *   <li>自动闭合（若首尾不一致）</li>
-	 *   <li>支持经度跨越 ±180°（通过经度标准化处理）</li>
-	 *   <li>不支持自相交多边形（如“8”字形）；极点附近可能存在精度问题</li>
-	 * </ul>
-	 * </p>
-	 * <p>
-	 * 复杂度：
-	 * <ul>
-	 *   <li>时间复杂度 O(n)</li>
-	 *   <li>空间复杂度 O(n)</li>
-	 * </ul>
-	 * </p>
 	 *
 	 * @param point   待检测点（不可为 {@code null}）
 	 * @param polygon 多边形顶点（至少 3 个非空点）
 	 * @return 如果点在多边形内部或边上返回 {@code true}，否则返回 {@code false}
 	 * @throws IllegalArgumentException 如果输入非法
 	 * @since 1.0.0
+	 * @deprecated 请使用{@link GeoUtils#isCoordinateInRegion(Coordinate, Collection)}代替
 	 */
 	public static boolean isPointInPolygon(final Coordinate point, final Collection<Coordinate> polygon) {
-		if (point == null) {
-			throw new IllegalArgumentException("point 不可为 null");
-		}
-		if (polygon == null || polygon.isEmpty()) {
-			throw new IllegalArgumentException("polygon 不可为空");
-		}
-
-		List<Coordinate> validCoordinates = polygon.stream()
-			.filter(Objects::nonNull)
-			.collect(Collectors.toList());
-		if (validCoordinates.size() < 3) {
-			throw new IllegalArgumentException("多边形至少需要 3 个有效顶点，但只有：" + validCoordinates.size() + "个");
-		}
-
-		int n = validCoordinates.size();
-
-		// 参考经度
-		double refLongitude = validCoordinates.get(0).getLongitude().doubleValue();
-
-		// 调整多边形所有点
-		List<double[]> adjustedPoly = new ArrayList<>();
-		for (Coordinate c : validCoordinates) {
-			double lat = c.getLatitude().doubleValue();
-			double lon = c.getLongitude().doubleValue();
-			double adjustedLon = adjustLongitude(lon, refLongitude);
-			adjustedPoly.add(new double[]{lat, adjustedLon});
-		}
-
-		// 调整测试点
-		double testLat = point.getLatitude().doubleValue();
-		double testLon = point.getLongitude().doubleValue();
-		double adjustedTestLon = adjustLongitude(testLon, refLongitude);
-
-		// === 在调整后的坐标上运行射线法 ===
-		boolean inside = false;
-		for (int i = 0, j = n - 1; i < n; j = i++) {
-			double xi = adjustedPoly.get(i)[1];
-			double yi = adjustedPoly.get(i)[0];
-			double xj = adjustedPoly.get(j)[1];
-			double yj = adjustedPoly.get(j)[0];
-
-			// 检查是否在边上
-			if (isPointOnSegment(adjustedTestLon, testLat, xi, yi, xj, yj)) {
-				return true;
-			}
-
-			// 防御性：跳过水平边（避免除零，增强鲁棒性）
-			if (Math.abs(yj - yi) < 1e-12) {
-				continue;
-			}
-
-			// 射线交叉判断（向右发射水平射线）
-			if (((yi > testLat) != (yj > testLat)) &&
-				(adjustedTestLon < (xj - xi) * (testLat - yi) / (yj - yi) + xi)) {
-				inside = !inside;
-			}
-		}
-
-		return inside;
+		return GeoUtils.isCoordinateInRegion(point, polygon);
 	}
 
 	/**
@@ -895,7 +591,7 @@ public class CoordinateUtils {
 
 		// 判断方向
 		char direction = isNegative ? (latitude ? GeoConstants.SOUTH_CHAR : GeoConstants.WEST_CHAR) :
-			(latitude ? GeoConstants.NORTH_DIRECTION : GeoConstants.EAST_CHAR);
+			(latitude ? GeoConstants.NORTH_CHAR : GeoConstants.EAST_CHAR);
 
 		// 格式化输出
 		return String.format(DMS_FORMAT, degrees.toPlainString(), minutes.toPlainString(), seconds.doubleValue(), direction);
