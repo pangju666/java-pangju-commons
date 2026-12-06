@@ -57,3 +57,6 @@
 - chore(geo): 新增sis-referencing、jts-core、jts-io-common依赖
 - feat(geo): resources目录下新增china.geojson文件，用于读取中国边境范围坐标
 - feat(geo): 新增SpatialPoint接口表示空间点类型
+- feat(lang): DateUtils新增betweenYears、betweenMonths、durationBetween和periodBetween方法
+- refactor(lang): 重写DateUtils中的calculateAge和betweenDays方法
+- perf(lang): 废弃DateUtils中的between方法
