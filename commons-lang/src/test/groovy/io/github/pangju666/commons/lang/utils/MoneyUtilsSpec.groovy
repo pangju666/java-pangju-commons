@@ -50,7 +50,9 @@ class MoneyUtilsSpec extends Specification {
 		0d             || "零元整"
 		10d            || "壹拾元整"
 		1234567.89d    || "壹佰贰拾叁万肆仟伍佰陆拾柒元捌角玖分"
-		-100200300.05d || "负壹亿贰拾万叁佰元零伍分"
+		-100200300.05d || "负壹亿零贰拾万零叁佰元零伍分"
+		10001L         || "壹万零壹元整"
+		100001000L     || "壹亿零壹仟元整"
 	}
 
 	@Unroll
@@ -66,7 +68,7 @@ class MoneyUtilsSpec extends Specification {
 		new BigDecimal("0.05")          || "零元零伍分"
 		new BigDecimal("1.50")          || "壹元伍角"
 		new BigDecimal("1234567.89")    || "壹佰贰拾叁万肆仟伍佰陆拾柒元捌角玖分"
-		new BigDecimal("-100200300.05") || "负壹亿贰拾万叁佰元零伍分"
+		new BigDecimal("-100200300.05") || "负壹亿零贰拾万零叁佰元零伍分"
 		new BigDecimal("100000001")     || "壹亿零壹元整"
 	}
 
@@ -114,6 +116,11 @@ class MoneyUtilsSpec extends Specification {
 		5           || "零伍分"
 		50          || "伍角"
 		15          || "壹角伍分"
+	}
+
+	def "test"() {
+		setup:
+		println MoneyUtils.convertToChinese(10001d)
 	}
 }
 

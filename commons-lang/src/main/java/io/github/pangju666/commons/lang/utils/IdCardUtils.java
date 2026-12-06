@@ -19,8 +19,8 @@ package io.github.pangju666.commons.lang.utils;
 import io.github.pangju666.commons.lang.pool.Constants;
 import io.github.pangju666.commons.lang.pool.RegExPool;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.math.NumberUtils;
 
+import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.util.Objects;
 import java.util.regex.Pattern;
@@ -29,22 +29,63 @@ import java.util.regex.Pattern;
  * 身份证号码处理工具类
  * <p>包含身份证号码验证、性别解析、出生日期解析等功能</p>
  *
+ * <p>{@link #validate(String)} 仅支持 18 位并可做完整校验；{@link #parseSex(String)} 与
+ * {@link #parseBirthDate(String)} 支持 15/18 位，但不校验加权模 11 校验码，
+ * 校验码错误的号码仍可能解析出性别或日期。</p>
+ *
  * @author pangju666
  * @since 1.0.0
  */
 public class IdCardUtils {
+	/**
+	 * {@link RegExPool#ID_CARD} 的预编译结果。
+	 *
+	 * @since 1.0.0
+	 */
 	protected static final Pattern PATTERN = RegExUtils.compile(RegExPool.ID_CARD, true, true);
-	// 18位身份证中最后一位校验码
+	/**
+	 * 18 位身份证的校验码表，下标为前 17 位加权和对 11 取模的结果。
+	 *
+	 * @since 1.0.0
+	 */
 	protected static final char[] VERIFY_CODE = {'1', '0', 'X', '9', '8', '7', '6', '5', '4', '3', '2'};
-	// 18位身份证中，前17位各个数字的生成校验码时的权重值
+	/**
+	 * 18 位身份证前 17 位数字生成校验码时的权重，与 {@link #VERIFY_CODE} 配合做模 11 校验。
+	 *
+	 * @since 1.0.0
+	 */
 	protected static final int[] VERIFY_CODE_WEIGHT = {7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2};
+	/**
+	 * 出生年份下限。更早的年份在实名登记中不存在
+	 *
+	 * @since 1.0.0
+	 */
 	protected static final int MIN_YEAR = 1920;
+
+	/**
+	 * 15 位：全数字
+	 *
+	 * @since 2.1.0
+	 */
+	private static final Pattern ID_CARD_15 = Pattern.compile("^\\d{15}$");
+	/**
+	 * 18 位：前 17 位数字，末位数字或 X
+	 *
+	 * @since 2.1.0
+	 */
+	private static final Pattern ID_CARD_18 = Pattern.compile("^\\d{17}[\\dXx]$");
 
 	protected IdCardUtils() {
 	}
 
 	/**
 	 * 验证身份证号码有效性
+	 *
+	 * <p>依次校验非空、长度、格式、加权模 11 校验码、出生日期，全部通过才返回 {@code true}。</p>
+	 *
+	 * <p>格式由 {@link RegExPool#ID_CARD} 完成，其中已含出生日期真实性与年份 {@code 1900–2099}
+	 * 的限制；本方法另外要求年份不早于 {@link #MIN_YEAR}、日期不晚于今天。末位 {@code x}
+	 * 与 {@code X} 等价。</p>
 	 *
 	 * @param idCardNumber 待验证的身份证号码（只支持18位身份证，必须是非空字符串）
 	 * @return true-有效身份证号码，false-无效身份证号码
@@ -81,47 +122,64 @@ public class IdCardUtils {
 	/**
 	 * 解析身份证持有者性别
 	 *
-	 * @param idCardNumber 身份证号码（15位或18位）
-	 * @return "男"-男性，"女"-女性，null-输入不合法
+	 * @param idCardNumber 身份证号码（15 位或 18 位）
+	 * @return “男”-性别位为奇数，“女”-为偶数，{@code null}-非 15/18 位或含非法字符；
+	 * 性别位在 18 位号码中为第 17 位、15 位号码中为第 15 位（即末位）；
+	 * 本方法不校验校验码与出生日期，校验码错误的号码仍可能返回性别
 	 * @since 1.0.0
 	 */
 	public static String parseSex(final String idCardNumber) {
 		if (StringUtils.isBlank(idCardNumber)) {
 			return null;
 		}
-		if (idCardNumber.length() == 15) {
-			int flag = idCardNumber.charAt(14) - '0';
-			return flag % 2 == 0 ? "女" : "男";
-		} else if (idCardNumber.length() == 18) {
-			int flag = idCardNumber.charAt(16) - '0';
-			return flag % 2 == 0 ? "女" : "男";
-		} else {
-			return null;
+		if (ID_CARD_15.matcher(idCardNumber).matches()) {
+			return (idCardNumber.charAt(14) - '0') % 2 == 0 ? "女" : "男";
 		}
+		if (ID_CARD_18.matcher(idCardNumber).matches()) {
+			return (idCardNumber.charAt(16) - '0') % 2 == 0 ? "女" : "男";
+		}
+		return null;
 	}
 
 	/**
-	 * 解析身份证出生日期
+	 * 解析身份证出生日期。
 	 *
-	 * @param idCardNumber 身份证号码（15位或18位）
-	 * @return 出生日期，null-输入不合法
+	 * <p>只校验位数与字符形状，以及年月日组合是否真实存在（如 2 月 30 日返回 {@code null}）。
+	 * 不校验加权模 11 校验码，也不限制年份上下限，因此 {@code 111111111111111111}
+	 * 会返回 {@code 1111-11-11}。需要严格判定时请先调用 {@link #validate(String)}。</p>
+	 *
+	 * <p>15 位号码的年份固定按 {@code 19xx} 补全。</p>
+	 *
+	 * @param idCardNumber 身份证号码（15 位或 18 位）
+	 * @return 出生日期；{@code null} 表示位数或字符不合法，或月日组合不存在
+	 * @see #validate(String)
 	 * @since 1.0.0
 	 */
 	public static LocalDate parseBirthDate(final String idCardNumber) {
 		if (StringUtils.isBlank(idCardNumber)) {
 			return null;
 		}
-		if (idCardNumber.length() == 15) {
-			int year = NumberUtils.toInt("19" + idCardNumber.substring(6, 8));
-			int month = NumberUtils.toInt(idCardNumber.substring(8, 10));
-			int date = NumberUtils.toInt(idCardNumber.substring(10, 12));
-			return LocalDate.of(year, month, date);
-		} else if (idCardNumber.length() == 18) {
-			int year = NumberUtils.toInt(idCardNumber.substring(6, 10));
-			int month = NumberUtils.toInt(idCardNumber.substring(10, 12));
-			int date = NumberUtils.toInt(idCardNumber.substring(12, 14));
-			return LocalDate.of(year, month, date);
+		boolean is15 = ID_CARD_15.matcher(idCardNumber).matches();
+		if (!is15 && !ID_CARD_18.matcher(idCardNumber).matches()) {
+			return null;
+		}
+
+		int year;
+		int month;
+		int day;
+		if (is15) {
+			year = Integer.parseInt("19" + idCardNumber.substring(6, 8));
+			month = Integer.parseInt(idCardNumber.substring(8, 10));
+			day = Integer.parseInt(idCardNumber.substring(10, 12));
 		} else {
+			year = Integer.parseInt(idCardNumber.substring(6, 10));
+			month = Integer.parseInt(idCardNumber.substring(10, 12));
+			day = Integer.parseInt(idCardNumber.substring(12, 14));
+		}
+
+		try {
+			return LocalDate.of(year, month, day);
+		} catch (DateTimeException e) {
 			return null;
 		}
 	}
