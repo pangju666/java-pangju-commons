@@ -562,8 +562,8 @@ public class DateUtils extends org.apache.commons.lang3.time.DateUtils {
 			return null;
 		}
 
-		final LocalDate today = toLocalDateTime(nowDate()).toLocalDate();
-		final LocalDate birth = toLocalDateTime(birthDate).toLocalDate();
+		LocalDate today = toLocalDateTime(nowDate()).toLocalDate();
+		LocalDate birth = toLocalDateTime(birthDate).toLocalDate();
 		if (birth.isAfter(today)) {
 			throw new IllegalArgumentException("出生日期不得晚于今天");
 		}
