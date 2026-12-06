@@ -146,9 +146,11 @@ public class IdCardUtils {
 	 *
 	 * <p>只校验位数与字符形状，以及年月日组合是否真实存在（如 2 月 30 日返回 {@code null}）。
 	 * 不校验加权模 11 校验码，也不限制年份上下限，因此 {@code 111111111111111111}
-	 * 会返回 {@code 1111-11-11}。需要严格判定时请先调用 {@link #validate(String)}。</p>
+	 * 会返回 {@code 1111-11-11}——该号码校验码位不符，{@link #validate(String)} 返回
+	 * {@code false}。需要严格判定时请先调用 {@link #validate(String)}。</p>
 	 *
-	 * <p>15 位号码的年份固定按 {@code 19xx} 补全。</p>
+	 * <p>15 位号码的年份固定按 {@code 19xx} 补全，因此只可能落在 1900–1999；
+	 * 18 位号码的年份按原样解析，{@code 0000} 也是合法的 {@link LocalDate}。</p>
 	 *
 	 * @param idCardNumber 身份证号码（15 位或 18 位）
 	 * @return 出生日期；{@code null} 表示位数或字符不合法，或月日组合不存在
@@ -159,27 +161,21 @@ public class IdCardUtils {
 		if (StringUtils.isBlank(idCardNumber)) {
 			return null;
 		}
-		boolean is15 = ID_CARD_15.matcher(idCardNumber).matches();
+
+		final boolean is15 = ID_CARD_15.matcher(idCardNumber).matches();
 		if (!is15 && !ID_CARD_18.matcher(idCardNumber).matches()) {
 			return null;
 		}
 
-		int year;
-		int month;
-		int day;
-		if (is15) {
-			year = Integer.parseInt("19" + idCardNumber.substring(6, 8));
-			month = Integer.parseInt(idCardNumber.substring(8, 10));
-			day = Integer.parseInt(idCardNumber.substring(10, 12));
-		} else {
-			year = Integer.parseInt(idCardNumber.substring(6, 10));
-			month = Integer.parseInt(idCardNumber.substring(10, 12));
-			day = Integer.parseInt(idCardNumber.substring(12, 14));
-		}
-
+		final int yearLength = is15 ? 2 : 4;
+		final int monthStart = 6 + yearLength;
+		final int yearOffset = is15 ? 1900 : 0;
 		try {
+			final int year = Integer.parseInt(idCardNumber.substring(6, monthStart)) + yearOffset;
+			final int month = Integer.parseInt(idCardNumber.substring(monthStart, monthStart + 2));
+			final int day = Integer.parseInt(idCardNumber.substring(monthStart + 2, monthStart + 4));
 			return LocalDate.of(year, month, day);
-		} catch (DateTimeException e) {
+		} catch (DateTimeException | NumberFormatException ignored) {
 			return null;
 		}
 	}
