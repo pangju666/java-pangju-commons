@@ -237,7 +237,7 @@ public class MoneyUtils {
 		}
 
 		BigDecimal normalized = absAmount.setScale(2, RoundingMode.HALF_UP);
-		if (normalized.compareTo(MAX_ABSOLUTE_AMOUNT) >= 0) {   // 舍入后复核：0.999 会被进位推过上限
+		if (normalized.compareTo(MAX_ABSOLUTE_AMOUNT) >= 0) {
 			throw new IllegalArgumentException(
 				"金额四舍五入到分后超出可表示范围：必须小于 " + MAX_ABSOLUTE_AMOUNT.toPlainString());
 		}
