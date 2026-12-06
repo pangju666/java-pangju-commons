@@ -61,13 +61,13 @@ public class RegExPool {
 	 *
 	 * @since 1.0.0
 	 */
-	public static final String FLOAT_NUMBER = "(-?[1-9]\\d*\\.\\d+|-?0\\.\\d*[1-9])";
+	public static final String FLOAT_NUMBER = "-?(?:0|[1-9]\\d*)\\.\\d+";
 	/**
 	 * 正浮点数
 	 *
 	 * @since 1.0.0
 	 */
-	public static final String POSITIVE_FLOAT_NUMBER = "([1-9]\\d*\\.\\d+|0\\.\\d*[1-9])";
+	public static final String POSITIVE_FLOAT_NUMBER = "(?:0|[1-9]\\d*)\\.\\d+";
 	/**
 	 * 文件Mime Type（符合 RFC 2045 / RFC 6838）
 	 *

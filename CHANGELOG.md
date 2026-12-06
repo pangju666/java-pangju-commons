@@ -60,3 +60,4 @@
 - feat(lang): DateUtils新增betweenYears、betweenMonths、durationBetween和periodBetween方法
 - refactor(lang): 重写DateUtils中的calculateAge和betweenDays方法
 - perf(lang): 废弃DateUtils中的between方法
+- fix(lang): 修正RegExPool中的POSITIVE_FLOAT_NUMBER和FLOAT_NUMBER的错误
