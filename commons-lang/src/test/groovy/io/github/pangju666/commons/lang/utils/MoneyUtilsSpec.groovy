@@ -117,10 +117,5 @@ class MoneyUtilsSpec extends Specification {
 		50          || "伍角"
 		15          || "壹角伍分"
 	}
-
-	def "test"() {
-		setup:
-		println MoneyUtils.convertToChinese(10001d)
-	}
 }
 
